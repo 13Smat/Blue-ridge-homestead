@@ -4,7 +4,18 @@ A cozy idle browser game and a 2-week market test on itch.io and CrazyGames. You
 
 **Visual hook: B, "Trail-map tabletop"** (chosen by Andy, 2026-12-08). The scene is a hand-drawn Blue Ridge Parkway trail map on a wooden table, with pop-up paper-craft homestead buildings and paper cars on the drawn road. See [docs/VISUAL-HOOKS.md](docs/VISUAL-HOOKS.md).
 
-**Status:** planning done, no game code yet. Work is tracked in [GitHub Issues](https://github.com/13Smat/Blue-ridge-homestead/issues) (one issue per ticket in [docs/TICKETS.md](docs/TICKETS.md)).
+**Status:** the Vite app shell is in place. The simulation is not built yet. Work is tracked in [GitHub Issues](https://github.com/13Smat/Blue-ridge-homestead/issues) (one issue per ticket in [docs/TICKETS.md](docs/TICKETS.md)).
+
+## Run
+
+Install dependencies, then start the dev server:
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build` are the local checks. `npm run build` writes `dist/` and exits with an error if `dist/index.html` points at a root-absolute or remote asset. A pull request runs the same checks and uploads `dist/` as a zip artifact.
 
 ## Docs
 
