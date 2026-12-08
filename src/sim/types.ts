@@ -15,3 +15,8 @@ export type GameState = {
   stepRemainderMs: number;
   upgrades: Record<UpgradeId, number>;
 };
+
+export type BuyReason = "unaffordable" | "maxed" | "locked";
+export type BuyResult =
+  | { ok: true; state: GameState }
+  | { ok: false; reason: BuyReason; state: GameState };
