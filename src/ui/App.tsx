@@ -1,17 +1,131 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  BACKUP_KEY,
+  SAVE_KEY,
+  loadGame,
+  localStorageSaveStore,
+  track as trackEvent,
+  useAutosave,
+} from "../platform/index.ts";
+import type { SaveStore } from "../platform/index.ts";
 import { TrailMapScene } from "../scene/index.ts";
 import { isRushActive } from "../sim/index.ts";
+import type { GameState } from "../sim/index.ts";
 import { Hud } from "./Hud.tsx";
 import { Shop } from "./Shop.tsx";
+import { useReturnWatch } from "./returnWatch.ts";
 import { useHomestead } from "./useHomestead.ts";
+import { WelcomeBack } from "./WelcomeBack.tsx";
+import { bootSession, publishOfflineReturn } from "./welcome.ts";
+import type { WelcomeReceipt } from "./welcome.ts";
+
+type StorageLike = Pick<Storage, "getItem" | "setItem">;
+
+type VisibilityDocument = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
+
+type TrackFn = (event: string, props: Record<string, number>) => void;
+
+type AppProps = {
+  readonly storage?: StorageLike;
+  readonly now?: () => number;
+  readonly track?: TrackFn;
+  readonly document?: VisibilityDocument;
+};
+
+type BootedSession = {
+  readonly store: SaveStore;
+  readonly state: GameState;
+  readonly receipt: WelcomeReceipt | null;
+  readonly now: () => number;
+  readonly track: TrackFn;
+  readonly document: VisibilityDocument | undefined;
+};
 
 function readLocalHour(): number {
   return new Date().getHours();
 }
 
-export function App() {
-  const game = useHomestead();
+function browserStorage(): StorageLike | undefined {
+  try {
+    if (typeof localStorage === "undefined") {
+      return undefined;
+    }
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function memoryStorage(): StorageLike {
+  const values = new Map<string, string>();
+  return {
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      values.set(key, value);
+    },
+  };
+}
+
+function boot(props: AppProps): BootedSession {
+  const storage = props.storage ?? browserStorage() ?? memoryStorage();
+  const now = props.now ?? Date.now;
+  const at = now();
+  const store = localStorageSaveStore(storage, SAVE_KEY);
+  const backup = localStorageSaveStore(storage, BACKUP_KEY);
+  const loaded = loadGame({ store, backup, now: at });
+  const session = bootSession(loaded, at);
+  const track = props.track ?? trackEvent;
+  return {
+    store,
+    state: session.state,
+    receipt: session.receipt,
+    now,
+    track,
+    document: props.document,
+  };
+}
+
+export function App(props: AppProps) {
+  const [booted] = useState(() => boot(props));
+  const game = useHomestead(booted.state);
+  const [receipt, setReceipt] = useState<WelcomeReceipt | null>(booted.receipt);
   const [localHour] = useState(readLocalHour);
+
+  useAutosave(booted.store, game.snapshot);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        publishOfflineReturn(booted.receipt, booted.track);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [booted.receipt, booted.track]);
+
+  const onReceipt = useCallback(
+    (next: WelcomeReceipt | null) => {
+      if (next === null) {
+        return;
+      }
+      setReceipt(next);
+      publishOfflineReturn(next, booted.track);
+    },
+    [booted.track],
+  );
+
+  useReturnWatch({
+    getState: game.getState,
+    replaceState: game.replaceState,
+    onReceipt,
+    now: booted.now,
+    document: booted.document,
+  });
+
   return (
     <TrailMapScene
       model={game.scene}
@@ -22,6 +136,12 @@ export function App() {
         <>
           <Hud state={game.state} shopOpen={game.shopOpen} onToggleShop={game.toggleShop} />
           {game.shopOpen ? <Shop state={game.state} onBuy={game.buy} onClose={game.closeShop} /> : null}
+          <WelcomeBack
+            receipt={receipt}
+            onCollect={() => {
+              setReceipt(null);
+            }}
+          />
         </>
       }
     />

@@ -13,6 +13,8 @@ export function useHomestead(starting?: GameState): {
   readonly scene: ReturnType<typeof sceneModelFromState>;
   readonly shopOpen: boolean;
   readonly snapshot: () => GameSnapshot;
+  readonly getState: () => GameState;
+  readonly replaceState: (state: GameState) => void;
   readonly toggleShop: () => void;
   readonly closeShop: () => void;
   readonly selectBed: (index: number) => void;
@@ -22,6 +24,11 @@ export function useHomestead(starting?: GameState): {
   const [shopOpen, setShopOpen] = useState(false);
   const stateRef = useRef(state);
   const snapshot = useCallback(() => createSnapshot(stateRef)(), []);
+  const getState = useCallback(() => stateRef.current, []);
+  const replaceState = useCallback((next: GameState) => {
+    stateRef.current = next;
+    setState(next);
+  }, []);
 
   useEffect(() => {
     stateRef.current = state;
@@ -36,6 +43,8 @@ export function useHomestead(starting?: GameState): {
     scene: sceneModelFromState(state),
     shopOpen,
     snapshot,
+    getState,
+    replaceState,
     toggleShop() {
       setShopOpen((open) => !open);
     },
