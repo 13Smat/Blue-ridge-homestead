@@ -1,0 +1,119 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
+import { ROAD_D } from "./geometry.ts";
+import type { TrailMapSceneModel } from "./model.ts";
+import { TrailMapScene } from "./TrailMapScene.tsx";
+
+const sceneDir = fileURLToPath(new URL(".", import.meta.url));
+
+const baseModel = {
+  beds: [{ crop: "beans" }, { crop: "corn" }, { crop: "squash" }],
+  hasSawmill: true,
+  henCount: 3,
+  carsOnRoad: 2,
+  carsAtStand: 1,
+  cash: 42,
+} satisfies TrailMapSceneModel;
+
+function renderScene(overrides: Partial<TrailMapSceneModel> = {}): string {
+  const model: TrailMapSceneModel = {
+    beds: overrides.beds ?? baseModel.beds,
+    hasSawmill: overrides.hasSawmill ?? baseModel.hasSawmill,
+    henCount: overrides.henCount ?? baseModel.henCount,
+    carsOnRoad: overrides.carsOnRoad ?? baseModel.carsOnRoad,
+    carsAtStand: overrides.carsAtStand ?? baseModel.carsAtStand,
+    cash: overrides.cash ?? baseModel.cash,
+  };
+  return renderToStaticMarkup(createElement(TrailMapScene, { model }));
+}
+
+function attrValues(markup: string, name: string): string[] {
+  return [...markup.matchAll(new RegExp(`${name}="([^"]*)"`, "g"))].map((match) => match[1] ?? "");
+}
+
+function countPiece(markup: string, piece: string): number {
+  return [...markup.matchAll(new RegExp(`data-piece="${piece}"`, "g"))].length;
+}
+
+function openingTags(markup: string, piece: string): string[] {
+  return [...markup.matchAll(new RegExp(`<[^/!][^>]*data-piece="${piece}"[^>]*>`, "g"))].map(
+    (match) => match[0] ?? "",
+  );
+}
+
+test("beds keep crop order", () => {
+  expect(attrValues(renderScene(), "data-crop")).toEqual(["beans", "corn", "squash"]);
+});
+
+test("seven beds clamp to six crops", () => {
+  const markup = renderScene({
+    beds: [
+      { crop: "beans" },
+      { crop: "corn" },
+      { crop: "squash" },
+      { crop: "beans" },
+      { crop: "corn" },
+      { crop: "squash" },
+      { crop: "beans" },
+    ],
+  });
+  expect(attrValues(markup, "data-crop")).toHaveLength(6);
+});
+
+test("the sawmill is absent or shown once", () => {
+  expect(renderScene({ hasSawmill: false })).not.toContain('data-piece="sawmill"');
+  expect(countPiece(renderScene({ hasSawmill: true }), "sawmill")).toBe(1);
+});
+
+test("hens clamp from zero through eight", () => {
+  expect(countPiece(renderScene({ henCount: 3 }), "hen")).toBe(3);
+  expect(countPiece(renderScene({ henCount: 20 }), "hen")).toBe(8);
+  expect(countPiece(renderScene({ henCount: -2 }), "hen")).toBe(0);
+});
+
+test("driving cars follow the parkway path", () => {
+  const tags = openingTags(renderScene({ carsOnRoad: 2 }), "car-driving");
+  expect(tags).toHaveLength(2);
+  for (const tag of tags) {
+    expect(tag).toContain("offset-path");
+    expect(tag).toContain(ROAD_D);
+  }
+});
+
+test("parked cars clamp to three", () => {
+  expect(countPiece(renderScene({ carsAtStand: 2 }), "car-parked")).toBe(2);
+  expect(countPiece(renderScene({ carsAtStand: 9 }), "car-parked")).toBe(3);
+});
+
+test("cash floors at zero", () => {
+  expect(renderScene({ cash: 42 })).toContain("$42");
+  expect(renderScene({ cash: -5 })).toContain("$0");
+});
+
+test("the map names the parkway", () => {
+  expect(renderScene()).toContain("Blue Ridge Parkway");
+});
+
+test("an empty farm still shows the coop and the stand", () => {
+  const markup = renderScene({ beds: [], hasSawmill: false });
+  expect(markup).toContain("Coop");
+  expect(markup).toContain("Stand");
+});
+
+test("scene sources do not reference the sim layer", () => {
+  const simWord = "sim";
+  const forbidden = [`from "../${simWord}`, `from "./${simWord}`, `/${simWord}/`];
+  const names = readdirSync(sceneDir).filter(
+    (name) => name.endsWith(".ts") || name.endsWith(".tsx") || name.endsWith(".css"),
+  );
+  for (const name of names) {
+    const text = readFileSync(join(sceneDir, name), "utf8");
+    for (const needle of forbidden) {
+      expect(text.includes(needle), name).toBe(false);
+    }
+  }
+});
