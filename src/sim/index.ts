@@ -1,4 +1,5 @@
 export { advance } from "./advance.ts";
+export { incomeCentsPerMinute } from "./rates.ts";
 export {
   beds,
   costCents,
