@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-`npm run typecheck`, `npm run lint`, and `npm run build` are the local checks. `npm run build` writes `dist/` and exits with an error if `dist/index.html` points at a root-absolute or remote asset.
+`npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build` are the local checks. `npm run build` writes `dist/` and exits with an error if `dist/index.html` points at a root-absolute or remote asset.
 
 ## Docs
 
