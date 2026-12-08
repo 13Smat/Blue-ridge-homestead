@@ -12,26 +12,30 @@ export function Shop({
 }) {
   return (
     <div className="shop" role="dialog" aria-label="Upgrades">
-      {shopRows(state).map((offer) => (
-        <div key={offer.id} className="shop__row">
-          <span>{offer.name}</span>
-          <span>{offer.effect}</span>
-          <span>{`Lv ${offer.level}/${offer.max}`}</span>
-          <span>{offer.costLabel}</span>
-          {offer.reason === "locked" ? <span>Needs sawmill</span> : null}
-          <button
-            type="button"
-            className="shop__buy"
-            disabled={offer.disabled}
-            data-upgrade={offer.id}
-            data-reason={offer.reason}
-            onClick={() => onBuy(offer.id)}
-          >
-            Buy
-          </button>
-        </div>
-      ))}
-      <button type="button" onClick={onClose}>
+      <div className="shop__list">
+        {shopRows(state).map((offer) => (
+          <div key={offer.id} className="shop__row">
+            <div className="shop__main">
+              <span className="shop__name">{offer.name}</span>
+              <span>{`Lv ${offer.level}/${offer.max}`}</span>
+              <span>{offer.costLabel}</span>
+              {offer.reason === "locked" ? <span>Needs sawmill</span> : null}
+            </div>
+            <span className="shop__effect">{offer.effect}</span>
+            <button
+              type="button"
+              className="shop__buy"
+              disabled={offer.disabled}
+              data-upgrade={offer.id}
+              data-reason={offer.reason}
+              onClick={() => onBuy(offer.id)}
+            >
+              Buy
+            </button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="shop__close" onClick={onClose}>
         Close
       </button>
     </div>
