@@ -1,0 +1,250 @@
+.trail-map {
+  --trail-map-wood:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 220, 176, 0.05) 0 1px,
+      transparent 1px 8px,
+      rgba(32, 16, 8, 0.06) 8px 9px,
+      transparent 9px 17px
+    ),
+    repeating-linear-gradient(
+      #8a5632 0 16px,
+      #734628 16px 40px,
+      #81502e 40px 58px,
+      #5c3820 58px 62px,
+      #3d2616 62px 68px,
+      #6b4328 68px 96px,
+      #7d4e30 96px 112px,
+      #4e301c 112px 116px
+    );
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background-color: #5c3a22;
+  background-image: var(--trail-map-wood);
+}
+
+.trail-map__frame {
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.trail-map__scene {
+  position: relative;
+  width: 1600px;
+  height: 900px;
+  transform-origin: top left;
+  transform: scale(calc(100cqw / 1600px));
+  background-color: #5c3a22;
+  background-image: var(--trail-map-wood);
+}
+
+.trail-map__board {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.trail-map__piece,
+.trail-map__hen,
+.trail-map__car,
+.trail-map__stamp {
+  position: absolute;
+}
+
+.trail-map__piece {
+  z-index: 2;
+  filter: drop-shadow(4px 10px 5px rgba(26, 13, 5, 0.45));
+}
+
+.trail-map__flock {
+  position: absolute;
+  inset: 0;
+}
+
+.trail-map__hen,
+.trail-map__car {
+  z-index: 4;
+}
+
+.trail-map__car--driving {
+  top: 0;
+  left: 0;
+  offset-rotate: auto;
+  animation-name: trail-map-drive;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes trail-map-drive {
+  0% {
+    offset-distance: 0%;
+  }
+
+  72% {
+    offset-distance: 82%;
+  }
+
+  86% {
+    offset-distance: 86%;
+  }
+
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-map__car--driving {
+    animation: none;
+  }
+}
+
+.trail-map__stamp {
+  z-index: 5;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 22px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.trail-map__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 18px 10px;
+  text-align: center;
+}
+
+.trail-map__title-main {
+  font-size: 28px;
+}
+
+.trail-map__title-sub {
+  font-size: 18px;
+}
+
+.trail-map__cash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  font-size: 32px;
+  text-align: center;
+}
+
+.trail-map__road-label {
+  padding: 4px 12px;
+  font-size: 26px;
+}
+
+.trail-map__nameplate {
+  bottom: 0;
+  left: 50%;
+  padding: 2px 8px;
+  font-size: 22px;
+  transform: translateX(-50%);
+}
+
+.trail-map__legend {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 22px;
+  white-space: normal;
+}
+
+.trail-map__legend-title {
+  font-size: 24px;
+}
+
+.trail-map__legend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trail-map__legend-row svg {
+  flex-shrink: 0;
+}
+
+.trail-map__road-edge {
+  fill: none;
+  stroke: #6d4f2e;
+  stroke-width: 34;
+  stroke-linecap: round;
+}
+
+.trail-map__road-bed {
+  fill: none;
+  stroke: #d7b67a;
+  stroke-width: 26;
+  stroke-linecap: round;
+}
+
+.trail-map__road-line {
+  fill: none;
+  stroke: #6d4f2e;
+  stroke-width: 2;
+  stroke-dasharray: 10 14;
+  stroke-linecap: round;
+}
+
+.trail-map__contours path {
+  fill: none;
+  stroke: #7d8a58;
+  stroke-width: 2.5;
+  opacity: 0.75;
+}
+
+.trail-map__trees rect {
+  fill: #6b4428;
+}
+
+.trail-map__trees polygon {
+  fill: #5d7344;
+}
+
+.trail-map__pull-off {
+  fill: #c4a574;
+  stroke: #6d4f2e;
+  stroke-width: 3;
+}
+
+.trail-map__stain {
+  fill: #c4a06a;
+  opacity: 0.28;
+}
+
+.trail-map__stain--blot {
+  opacity: 0.18;
+}
+
+.trail-map__flap {
+  fill: #cbb892;
+}
+
+.trail-map__fold {
+  stroke: #3b2a1c;
+  stroke-width: 2;
+}
+
+.trail-map__art {
+  display: block;
+  overflow: visible;
+}
