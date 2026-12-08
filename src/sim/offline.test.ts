@@ -78,6 +78,14 @@ test("two minutes away shows the panel", () => {
   expect(result.creditedSeconds).toBe(12);
 });
 
+test("credited time moves the season clock and the full absence does not", () => {
+  const state = { ...initialState(), seasonClock: 19 * 60 * 1000 };
+  const result = computeOffline({ state, lastSeenAt: 0, now: 10 * 60 * 1000 });
+  expect(result.creditedSeconds).toBe(60);
+  expect(result.awaySeconds).toBe(10 * 60);
+  expect(result.state.seasonClock).toBe(19 * 60 * 1000 + 60_000);
+});
+
 test("ten minutes of play matches six hundred one-second steps", () => {
   let stepped = initialState();
   for (let i = 0; i < 600; i++) {
