@@ -57,10 +57,14 @@ export function TrailMapScene({
   model,
   rush = false,
   localHour,
+  onBedSelect,
+  hud,
 }: {
   readonly model: TrailMapSceneModel;
   readonly rush?: boolean;
   readonly localHour?: number;
+  readonly onBedSelect?: (index: number) => void;
+  readonly hud?: ReactNode;
 }) {
   const presentation = presentTrailMap(model);
   const showFog =
@@ -76,24 +80,24 @@ export function TrailMapScene({
             <span className="trail-map__title-sub">Trail map</span>
           </div>
           {rush && (
-            <div
-              className="trail-map__stamp"
-              data-piece="rush-banner"
-              style={{ left: 470, top: 14 }}
-            >Leaf-peepers on the Parkway!</div>
+            <div className="trail-map__stamp" data-piece="rush-banner" style={{ left: 470, top: 14 }}>
+              Leaf-peepers on the Parkway!
+            </div>
           )}
-          <div
-            className="trail-map__stamp trail-map__cash"
-            data-piece="cash"
-            style={{
-              top: CASH_STAMP.y,
-              right: BOARD.width - CASH_STAMP.x - CASH_STAMP.width,
-              minWidth: CASH_STAMP.width,
-              minHeight: CASH_STAMP.height,
-            }}
-          >
-            {presentation.cashLabel}
-          </div>
+          {hud === undefined && (
+            <div
+              className="trail-map__stamp trail-map__cash"
+              data-piece="cash"
+              style={{
+                top: CASH_STAMP.y,
+                right: BOARD.width - CASH_STAMP.x - CASH_STAMP.width,
+                minWidth: CASH_STAMP.width,
+                minHeight: CASH_STAMP.height,
+              }}
+            >
+              {presentation.cashLabel}
+            </div>
+          )}
           <div
             className="trail-map__stamp trail-map__road-label"
             style={{ left: ROAD_LABEL.x, top: ROAD_LABEL.y, rotate: `${ROAD_LABEL.angle}deg` }}
@@ -102,16 +106,20 @@ export function TrailMapScene({
           </div>
           <Legend />
           {presentation.beds.map((bed, index) => (
-            <div
+            <button
               key={index}
-              className="trail-map__piece"
+              type="button"
+              className="trail-map__piece trail-map__bed"
               data-piece="bed"
               data-crop={bed.crop}
+              data-bed={index}
+              aria-label={`Bed ${index + 1}, ${bed.crop}`}
               style={boxStyle(BED_SLOTS[index])}
+              onClick={() => onBedSelect?.(index)}
             >
               <BedArt crop={bed.crop} />
               <span className="trail-map__stamp trail-map__nameplate">{bed.crop}</span>
-            </div>
+            </button>
           ))}
           <Piece piece="coop" box={COOP} label="Coop">
             <CoopArt />
@@ -166,6 +174,7 @@ export function TrailMapScene({
             </div>
           ))}
           {showFog && <div className="trail-map__fog" data-piece="fog" />}
+          {hud}
         </div>
       </div>
     </div>
