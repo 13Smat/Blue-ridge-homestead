@@ -62,6 +62,16 @@
   filter: drop-shadow(4px 10px 5px rgba(26, 13, 5, 0.45));
 }
 
+.trail-map__bed {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .trail-map__flock {
   position: absolute;
   inset: 0;

@@ -1,32 +1,29 @@
-import { TrailMapScene, type TrailMapSceneModel } from "../scene/index.ts";
+import { useState } from "react";
+import { TrailMapScene } from "../scene/index.ts";
+import { isRushActive } from "../sim/index.ts";
+import { Hud } from "./Hud.tsx";
+import { Shop } from "./Shop.tsx";
+import { useHomestead } from "./useHomestead.ts";
 
-const demoScene = {
-  beds: [{ crop: "beans" }, { crop: "corn" }, { crop: "squash" }],
-  hasSawmill: true,
-  henCount: 3,
-  carsOnRoad: 2,
-  carsAtStand: 1,
-  cash: 42,
-} satisfies TrailMapSceneModel;
-
-function readDemoQuery(): { readonly rush: boolean; readonly localHour?: number } {
-  if (typeof window === "undefined") {
-    return { rush: false };
-  }
-  const params = new URLSearchParams(window.location.search);
-  const rush = params.get("rush") === "1";
-  const rawHour = params.get("hour");
-  if (rawHour === null) {
-    return { rush };
-  }
-  const localHour = Number(rawHour);
-  if (!Number.isFinite(localHour)) {
-    return { rush };
-  }
-  return { rush, localHour };
+function readLocalHour(): number {
+  return new Date().getHours();
 }
 
 export function App() {
-  const demo = readDemoQuery();
-  return <TrailMapScene model={demoScene} rush={demo.rush} localHour={demo.localHour} />;
+  const game = useHomestead();
+  const [localHour] = useState(readLocalHour);
+  return (
+    <TrailMapScene
+      model={game.scene}
+      rush={isRushActive(game.state)}
+      localHour={localHour}
+      onBedSelect={game.selectBed}
+      hud={
+        <>
+          <Hud state={game.state} shopOpen={game.shopOpen} onToggleShop={game.toggleShop} />
+          {game.shopOpen ? <Shop state={game.state} onBuy={game.buy} onClose={game.closeShop} /> : null}
+        </>
+      }
+    />
+  );
 }

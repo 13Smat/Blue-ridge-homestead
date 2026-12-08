@@ -1,0 +1,74 @@
+.hud {
+  position: absolute;
+  left: 160px;
+  top: 836px;
+  right: 16px;
+  z-index: 6;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  pointer-events: none;
+}
+
+.hud__stamp {
+  pointer-events: auto;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 28px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+button.hud__stamp {
+  appearance: none;
+  cursor: pointer;
+}
+
+.shop {
+  position: absolute;
+  left: 150px;
+  top: 88px;
+  width: 480px;
+  max-height: 400px;
+  overflow: auto;
+  z-index: 8;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 24px;
+  line-height: 1.2;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.shop__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.shop button {
+  padding: 2px 10px;
+  font: inherit;
+  color: inherit;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+  cursor: pointer;
+}
+
+.shop button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
