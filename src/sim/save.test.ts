@@ -57,6 +57,18 @@ test("a save with no upgrades map fills every level from the initial homestead",
   expect(parsed.save.state.upgrades).toEqual(initialState().upgrades);
 });
 
+test("an old save without a season clock loads at zero", () => {
+  const saved: Record<string, unknown> = { ...initialState(), moneyCents: 50 };
+  delete saved.seasonClock;
+  const parsed = parseSave(document(saved));
+  expect(parsed.kind).toBe("ok");
+  if (parsed.kind !== "ok") {
+    return;
+  }
+  expect(parsed.save.state.moneyCents).toBe(50);
+  expect(parsed.save.state.seasonClock).toBe(0);
+});
+
 test("money and a future field are kept, and a bad number falls back to the initial value", () => {
   const parsed = parseSave(document({ moneyCents: 50, seasonClock: 12, hens: "2" }));
   expect(parsed.kind).toBe("ok");

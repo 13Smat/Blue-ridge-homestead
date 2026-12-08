@@ -19,7 +19,10 @@ const baseModel = {
   cash: 42,
 } satisfies TrailMapSceneModel;
 
-function renderScene(overrides: Partial<TrailMapSceneModel> = {}): string {
+function renderScene(
+  overrides: Partial<TrailMapSceneModel> = {},
+  options: { readonly rush?: boolean; readonly localHour?: number } = {},
+): string {
   const model: TrailMapSceneModel = {
     beds: overrides.beds ?? baseModel.beds,
     hasSawmill: overrides.hasSawmill ?? baseModel.hasSawmill,
@@ -28,7 +31,13 @@ function renderScene(overrides: Partial<TrailMapSceneModel> = {}): string {
     carsAtStand: overrides.carsAtStand ?? baseModel.carsAtStand,
     cash: overrides.cash ?? baseModel.cash,
   };
-  return renderToStaticMarkup(createElement(TrailMapScene, { model }));
+  return renderToStaticMarkup(
+    createElement(TrailMapScene, {
+      model,
+      rush: options.rush,
+      localHour: options.localHour,
+    }),
+  );
 }
 
 function attrValues(markup: string, name: string): string[] {
@@ -73,6 +82,31 @@ test("hens clamp from zero through eight", () => {
   expect(countPiece(renderScene({ henCount: 3 }), "hen")).toBe(3);
   expect(countPiece(renderScene({ henCount: 20 }), "hen")).toBe(8);
   expect(countPiece(renderScene({ henCount: -2 }), "hen")).toBe(0);
+});
+
+test("the plain map has no rush banner and no morning fog", () => {
+  const markup = renderScene();
+  expect(markup).not.toContain('data-piece="rush-banner"');
+  expect(markup).not.toContain('data-piece="fog"');
+  expect(countPiece(markup, "car-driving")).toBe(2);
+});
+
+test("the leaf-peeper rush stamps the parkway and adds two cars", () => {
+  const markup = renderScene({ carsOnRoad: 2 }, { rush: true });
+  const banner = markup.match(/data-piece="rush-banner"[^>]*>([^<]*)</);
+  expect(banner?.[1]).toBe("Leaf-peepers on the Parkway!");
+  expect(openingTags(markup, "rush-banner")[0]).toContain("trail-map__stamp");
+  expect(markup).toContain("trail-map--rush");
+  expect(countPiece(markup, "car-driving")).toBe(4);
+});
+
+test("morning fog follows the hour handed to the scene", () => {
+  expect(renderScene()).not.toContain('data-piece="fog"');
+  expect(renderScene({}, { localHour: 4 })).not.toContain('data-piece="fog"');
+  expect(renderScene({}, { localHour: 9 })).not.toContain('data-piece="fog"');
+  expect(renderScene({}, { localHour: 5 })).toContain('data-piece="fog"');
+  expect(renderScene({}, { localHour: 8 })).toContain('data-piece="fog"');
+  expect(renderScene({}, { localHour: 8.5 })).toContain('data-piece="fog"');
 });
 
 test("driving cars follow the parkway path", () => {

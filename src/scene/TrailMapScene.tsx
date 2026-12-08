@@ -53,17 +53,35 @@ function boxStyle(box: Box): CSSProperties {
   return { left: box.x, top: box.y, width: box.width, height: box.height };
 }
 
-export function TrailMapScene({ model }: { readonly model: TrailMapSceneModel }) {
+export function TrailMapScene({
+  model,
+  rush = false,
+  localHour,
+}: {
+  readonly model: TrailMapSceneModel;
+  readonly rush?: boolean;
+  readonly localHour?: number;
+}) {
   const presentation = presentTrailMap(model);
+  const showFog =
+    typeof localHour === "number" && Number.isFinite(localHour) && localHour >= 5 && localHour < 9;
+  const drivingCount = Math.min(DRIVING_CAR_SLOTS.length, presentation.carsOnRoad + (rush ? 2 : 0));
   return (
     <div className="trail-map">
       <div className="trail-map__frame">
-        <div className="trail-map__scene">
+        <div className={rush ? "trail-map__scene trail-map--rush" : "trail-map__scene"}>
           <MapBoard />
           <div className="trail-map__stamp trail-map__title" style={{ left: TITLE_STAMP.x, top: TITLE_STAMP.y }}>
             <span className="trail-map__title-main">Blue Ridge Parkway</span>
             <span className="trail-map__title-sub">Trail map</span>
           </div>
+          {rush && (
+            <div
+              className="trail-map__stamp"
+              data-piece="rush-banner"
+              style={{ left: 470, top: 14 }}
+            >Leaf-peepers on the Parkway!</div>
+          )}
           <div
             className="trail-map__stamp trail-map__cash"
             data-piece="cash"
@@ -132,7 +150,7 @@ export function TrailMapScene({ model }: { readonly model: TrailMapSceneModel })
               <CarArt paint={slot.paint} />
             </div>
           ))}
-          {DRIVING_CAR_SLOTS.slice(0, presentation.carsOnRoad).map((slot, index) => (
+          {DRIVING_CAR_SLOTS.slice(0, drivingCount).map((slot, index) => (
             <div
               key={index}
               className="trail-map__car trail-map__car--driving"
@@ -147,6 +165,7 @@ export function TrailMapScene({ model }: { readonly model: TrailMapSceneModel })
               <CarArt paint={slot.paint} />
             </div>
           ))}
+          {showFog && <div className="trail-map__fog" data-piece="fog" />}
         </div>
       </div>
     </div>

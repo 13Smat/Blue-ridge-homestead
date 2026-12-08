@@ -220,6 +220,18 @@
   fill: #5d7344;
 }
 
+.trail-map--rush .trail-map__contours path {
+  stroke: #c45a28;
+}
+
+.trail-map--rush .trail-map__trees polygon {
+  fill: #c4562a;
+}
+
+.trail-map--rush .trail-map__trees rect {
+  fill: #6b3420;
+}
+
 .trail-map__pull-off {
   fill: #c4a574;
   stroke: #6d4f2e;
@@ -247,4 +259,51 @@
 .trail-map__art {
   display: block;
   overflow: visible;
+}
+
+.trail-map__fog {
+  position: absolute;
+  inset: -8%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.34;
+  background:
+    radial-gradient(ellipse 46% 38% at 24% 62%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0) 72%),
+    radial-gradient(ellipse 52% 42% at 74% 40%, rgba(226, 230, 233, 0.7), rgba(226, 230, 233, 0) 70%),
+    radial-gradient(ellipse 64% 30% at 46% 84%, rgba(208, 214, 218, 0.55), rgba(208, 214, 218, 0) 74%),
+    linear-gradient(180deg, rgba(246, 247, 248, 0.5), rgba(255, 255, 255, 0.12) 46%, rgba(230, 234, 236, 0.48));
+  animation:
+    trail-map-fog-drift 90s linear infinite,
+    trail-map-fog-lift 60s linear forwards;
+}
+
+@keyframes trail-map-fog-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(3%, -2%, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes trail-map-fog-lift {
+  0% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-map__fog {
+    animation: none;
+    opacity: 0.34;
+  }
 }

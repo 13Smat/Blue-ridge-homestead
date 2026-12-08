@@ -75,6 +75,8 @@ export const DRIVING_CAR_SLOTS: readonly DrivingCarSlot[] = [
   { restDistance: "44%", delaySeconds: -7, paint: "#2f5d8a" },
   { restDistance: "64%", delaySeconds: -14, paint: "#7a4f8c" },
   { restDistance: "6%", delaySeconds: -21, paint: "#c9772b" },
+  { restDistance: "30%", delaySeconds: -28, paint: "#c45c28" },
+  { restDistance: "82%", delaySeconds: -35, paint: "#e08a3a" },
 ];
 
 export const TREES: readonly Point[] = [
