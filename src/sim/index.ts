@@ -11,6 +11,6 @@ export {
   upgrades,
 } from "./content.ts";
 export { initialState } from "./state.ts";
-export { bestUnlockedCrop, buy, setBedCrop } from "./upgrades.ts";
+export { bestUnlockedCrop, buy, offlineCapHours, setBedCrop } from "./upgrades.ts";
 export type { Bed, BuyReason, BuyResult, CropId, GameState, Pantry, UpgradeId } from "./types.ts";
 export const simLayer = "sim";

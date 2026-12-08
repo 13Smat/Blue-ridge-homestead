@@ -62,6 +62,10 @@ function cropUnlocked(state: GameState, crop: CropId): boolean {
   return state.upgrades[crop] >= 1;
 }
 
+export function offlineCapHours(state: GameState): number {
+  return 2 + state.upgrades.cellar;
+}
+
 export function setBedCrop(state: GameState, bed: number, crop: CropId): GameState {
   const current = state.beds[bed];
   if (current === undefined || current.crop === crop || !cropUnlocked(state, crop)) {

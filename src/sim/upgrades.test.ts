@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { bestUnlockedCrop, buy, costCents, initialState, setBedCrop, upgrades } from "./index.ts";
+import {
+  advance,
+  bestUnlockedCrop,
+  buy,
+  costCents,
+  initialState,
+  offlineCapHours,
+  setBedCrop,
+  upgrades,
+} from "./index.ts";
 import type { GameState, UpgradeId } from "./index.ts";
 
 const dollars = {
@@ -200,3 +209,86 @@ test("corn unlocks planting, and squash stays locked until the sawmill and its p
   expect(bestUnlockedCrop(both.state)).toBe("squash");
 });
 
+test("rich soil harvests beans before 20s", () => {
+  const beds = [{ crop: "beans" as const, progressMs: 18_850 }];
+  expect(advance(stateWith({ upgrades: { soil: 1 }, beds }), 1).pantry.beans).toBe(2);
+  expect(advance(stateWith({ beds }), 1).pantry.beans).toBe(0);
+});
+
+test("nest boxes lay sooner", () => {
+  const eggProgressMs = 57_600;
+  expect(advance(stateWith({ upgrades: { nest: 1 }, eggProgressMs }), 1).eggs).toBe(1);
+  expect(advance(stateWith({ eggProgressMs }), 1).eggs).toBe(0);
+});
+
+test("parkway traffic brings a customer before 6s", () => {
+  const pantry = { beans: 5, corn: 0, squash: 0 };
+  const busy = advance(stateWith({ upgrades: { traffic: 1 }, pantry }), 5);
+  expect(busy.pantry.beans).toBe(3);
+  expect(busy.moneyCents).toBe(200);
+  const quiet = advance(stateWith({ pantry }), 5);
+  expect(quiet.pantry.beans).toBe(5);
+  expect(quiet.moneyCents).toBe(0);
+});
+
+test("a hand-painted sign raises the sale price", () => {
+  const pantry = { beans: 5, corn: 0, squash: 0 };
+  const signed = advance(stateWith({ upgrades: { sign: 1 }, pantry, customerProgressMs: 5_000 }), 1);
+  expect(signed.moneyCents).toBe(250);
+  expect(signed.pantry.beans).toBe(3);
+  const plain = advance(stateWith({ pantry, customerProgressMs: 5_000 }), 1);
+  expect(plain.moneyCents).toBe(200);
+});
+
+test("the sawmill lets a harvest land past 60 produce", () => {
+  const pantry = { beans: 60, corn: 0, squash: 0 };
+  const beds = [{ crop: "beans" as const, progressMs: 19_000 }];
+  const milled = advance(stateWith({ upgrades: { sawmill: 1 }, eggs: 40, pantry, beds }), 1);
+  expect(milled.pantry.beans).toBe(62);
+  expect(milled.eggs).toBe(40);
+  expect(advance(stateWith({ eggs: 40, pantry, beds }), 1).pantry.beans).toBe(60);
+});
+
+test("the crate runner replants a beans bed onto a better unlocked crop", () => {
+  const beds = [
+    { crop: "beans" as const, progressMs: 5_000 },
+    { crop: "corn" as const, progressMs: 5_000 },
+  ];
+  const next = advance(stateWith({ upgrades: { runner: 1, corn: 1 }, beds }), 1);
+  expect(next.beds).toEqual([
+    { crop: "corn", progressMs: 0 },
+    { crop: "corn", progressMs: 6_000 },
+  ]);
+});
+
+test("a bought hen lays as a third hen", () => {
+  const bought = buy(stateWith({ moneyCents: 2_500 }), "hens");
+  expect(bought.ok).toBe(true);
+  if (!bought.ok) {
+    return;
+  }
+  expect(bought.state.hens).toBe(3);
+  expect(advance(bought.state, 20).eggs).toBe(1);
+  expect(advance(initialState(), 20).eggs).toBe(0);
+});
+
+test("a new bed grows", () => {
+  const bought = buy(stateWith({ moneyCents: 1_000 }), "bed");
+  expect(bought.ok).toBe(true);
+  if (!bought.ok) {
+    return;
+  }
+  expect(bought.state.beds).toHaveLength(2);
+  expect(advance(bought.state, 20).pantry.beans).toBe(4);
+  expect(advance(initialState(), 20).pantry.beans).toBe(2);
+});
+
+test("a root cellar changes the offline cap and not a minute of production", () => {
+  const plain = advance(initialState(), 60);
+  const aged = advance(stateWith({ upgrades: { cellar: 3 } }), 60);
+  expect(aged).toEqual({ ...plain, upgrades: { ...plain.upgrades, cellar: 3 } });
+  expect(offlineCapHours(initialState())).toBe(2);
+  expect(offlineCapHours(stateWith({ upgrades: { cellar: 1 } }))).toBe(3);
+  expect(offlineCapHours(stateWith({ upgrades: { cellar: 2 } }))).toBe(4);
+  expect(offlineCapHours(stateWith({ upgrades: { cellar: 3 } }))).toBe(5);
+});
