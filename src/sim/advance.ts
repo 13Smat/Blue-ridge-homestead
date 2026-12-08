@@ -1,4 +1,5 @@
-import { cropIds, crops, customers, eggs, pantry, upgrades } from "./content.ts";
+import { cropIds, crops, customers, eggs, pantry, season, upgrades } from "./content.ts";
+import { rushActive } from "./season.ts";
 import type { Bed, GameState } from "./types.ts";
 import { bestUnlockedCrop } from "./upgrades.ts";
 
@@ -34,8 +35,9 @@ function step(state: GameState): GameState {
   const runnerNumerator = runnerOwned
     ? upgrades.runner.effect.rateNumerator
     : upgrades.runner.effect.rateDenominator;
+  const rush = rushActive(state.seasonClock) ? season.rushCustomerRate : 1;
   const customerGain = Math.round(
-    (stepMs * (trafficParts + traffic) * runnerNumerator) /
+    (stepMs * (trafficParts + traffic) * runnerNumerator * rush) /
       (trafficParts * upgrades.runner.effect.rateDenominator),
   );
   const signParts = 100 / upgrades.sign.effect.percent;
@@ -83,6 +85,7 @@ function step(state: GameState): GameState {
     eggProgressMs: eggProgressMs % eggs.layMs,
     beds: planted,
     customerProgressMs,
+    seasonClock: state.seasonClock + stepMs,
   };
 }
 

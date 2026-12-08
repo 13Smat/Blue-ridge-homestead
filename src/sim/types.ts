@@ -13,6 +13,7 @@ export type GameState = {
   hens: number;
   customerProgressMs: number;
   stepRemainderMs: number;
+  seasonClock: number;
   upgrades: Record<UpgradeId, number>;
 };
 

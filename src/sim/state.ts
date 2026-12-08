@@ -11,6 +11,7 @@ export function initialState(): GameState {
     hens: start.hens,
     customerProgressMs: 0,
     stepRemainderMs: 0,
+    seasonClock: 0,
     upgrades: {
       bed: 0,
       traffic: 0,

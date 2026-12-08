@@ -7,11 +7,13 @@ export {
   customers,
   eggs,
   pantry,
+  season,
   start,
   upgrades,
 } from "./content.ts";
 export { computeOffline, offlineRules } from "./offline.ts";
 export { parseSave, serializeSave, SAVE_VERSION } from "./save.ts";
+export { isRushActive, rushActive } from "./season.ts";
 export { initialState } from "./state.ts";
 export { bestUnlockedCrop, buy, offlineCapHours, setBedCrop } from "./upgrades.ts";
 export type { OfflineInput, OfflineResult } from "./offline.ts";

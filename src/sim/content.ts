@@ -42,6 +42,14 @@ export const cropIds = ["beans", "corn", "squash"] as const satisfies readonly (
 export const eggs = { priceCents: 300, layMs: 60_000 } as const;
 export const pantry = { cap: 60 } as const;
 export const customers = { intervalMs: 6_000, basket: 2 } as const;
+
+export const season = {
+  dayMs: 30 * 60 * 1000,
+  rushStartMs: 20 * 60 * 1000,
+  rushEndMs: 25 * 60 * 1000,
+  rushCustomerRate: 2,
+} as const;
+
 export const beds = { max: 6 } as const;
 export const start = { hens: 2, bedCount: 1, crop: "beans" } as const satisfies {
   hens: number;
