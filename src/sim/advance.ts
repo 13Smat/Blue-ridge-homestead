@@ -1,5 +1,6 @@
-import { cropIds, crops, customers, eggs, pantry } from "./content.ts";
+import { cropIds, crops, customers, eggs, pantry, upgrades } from "./content.ts";
 import type { Bed, GameState } from "./types.ts";
+import { bestUnlockedCrop } from "./upgrades.ts";
 
 const stepMs = 1000;
 const goods = { eggs, ...crops };
@@ -21,24 +22,41 @@ export function advance(state: GameState, seconds: number): GameState {
 
 function step(state: GameState): GameState {
   const stock = { ...state.pantry, eggs: state.eggs };
+  const soil = state.upgrades.soil;
+  const nest = state.upgrades.nest;
+  const traffic = state.upgrades.traffic;
+  const sign = state.upgrades.sign;
+  const runnerOwned = state.upgrades.runner >= 1;
+  const cap = pantry.cap * (state.upgrades.sawmill >= 1 ? upgrades.sawmill.effect.capMultiplier : 1);
+  const cropGain = Math.round((stepMs * (100 + upgrades.soil.effect.percent * soil)) / 100);
+  const eggGain = Math.round((state.hens * stepMs * (100 + upgrades.nest.effect.percent * nest)) / 100);
+  const trafficParts = 100 / upgrades.traffic.effect.percent;
+  const runnerNumerator = runnerOwned
+    ? upgrades.runner.effect.rateNumerator
+    : upgrades.runner.effect.rateDenominator;
+  const customerGain = Math.round(
+    (stepMs * (trafficParts + traffic) * runnerNumerator) /
+      (trafficParts * upgrades.runner.effect.rateDenominator),
+  );
+  const signParts = 100 / upgrades.sign.effect.percent;
 
   const beds: Bed[] = [];
   for (const bed of state.beds) {
     const crop = crops[bed.crop];
-    let progressMs = bed.progressMs + stepMs;
+    let progressMs = bed.progressMs + cropGain;
     while (progressMs >= crop.growMs) {
       progressMs -= crop.growMs;
-      const room = pantry.cap - cropIds.reduce((total, id) => total + stock[id], 0);
+      const room = cap - cropIds.reduce((total, id) => total + stock[id], 0);
       stock[bed.crop] += Math.min(crop.yield, Math.max(0, room));
     }
     beds.push({ crop: bed.crop, progressMs });
   }
 
-  const eggProgressMs = state.eggProgressMs + state.hens * stepMs;
+  const eggProgressMs = state.eggProgressMs + eggGain;
   stock.eggs += Math.floor(eggProgressMs / eggs.layMs);
 
   let moneyCents = state.moneyCents;
-  let customerProgressMs = state.customerProgressMs + stepMs;
+  let customerProgressMs = state.customerProgressMs + customerGain;
   while (customerProgressMs >= customers.intervalMs) {
     customerProgressMs -= customers.intervalMs;
     for (let item = 0; item < customers.basket; item++) {
@@ -47,10 +65,15 @@ function step(state: GameState): GameState {
         break;
       }
       stock[pick] -= 1;
-      moneyCents += goods[pick].priceCents;
+      moneyCents += Math.round((goods[pick].priceCents * (signParts + sign)) / signParts);
     }
   }
 
+  let planted = beds;
+  if (runnerOwned) {
+    const crop = bestUnlockedCrop(state);
+    planted = beds.map((bed) => (bed.crop === crop ? bed : { crop, progressMs: 0 }));
+  }
   const { eggs: eggCount, ...cropStock } = stock;
   return {
     ...state,
@@ -58,7 +81,7 @@ function step(state: GameState): GameState {
     pantry: cropStock,
     eggs: eggCount,
     eggProgressMs: eggProgressMs % eggs.layMs,
-    beds,
+    beds: planted,
     customerProgressMs,
   };
 }

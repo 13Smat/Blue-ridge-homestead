@@ -11,5 +11,18 @@ export function initialState(): GameState {
     hens: start.hens,
     customerProgressMs: 0,
     stepRemainderMs: 0,
+    upgrades: {
+      bed: 0,
+      traffic: 0,
+      hens: 0,
+      soil: 0,
+      nest: 0,
+      cellar: 0,
+      sign: 0,
+      corn: 0,
+      sawmill: 0,
+      runner: 0,
+      squash: 0,
+    },
   };
 }

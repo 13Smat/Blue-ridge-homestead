@@ -1,6 +1,7 @@
-import type { crops } from "./content.ts";
+import type { crops, upgrades } from "./content.ts";
 
 export type CropId = keyof typeof crops;
+export type UpgradeId = keyof typeof upgrades;
 export type Pantry = Record<CropId, number>;
 export type Bed = { crop: CropId; progressMs: number };
 export type GameState = {
@@ -12,4 +13,10 @@ export type GameState = {
   hens: number;
   customerProgressMs: number;
   stepRemainderMs: number;
+  upgrades: Record<UpgradeId, number>;
 };
+
+export type BuyReason = "unaffordable" | "maxed" | "locked";
+export type BuyResult =
+  | { ok: true; state: GameState }
+  | { ok: false; reason: BuyReason; state: GameState };
