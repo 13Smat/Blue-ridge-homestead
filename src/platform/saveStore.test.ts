@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { initialState, parseSave } from "../sim/index.ts";
+import { initialState, openEggHunt, parseSave, serializeSave, tapEgg, tickEggHunt } from "../sim/index.ts";
 import { BACKUP_KEY, SAVE_KEY, dataModuleSaveStores, loadGame, localStorageSaveStore } from "./saveStore.ts";
 import type { SaveStore } from "./saveStore.ts";
 
@@ -235,4 +235,43 @@ test("a throw from both stores leaves load empty and save quiet", () => {
     stores.store.save("homestead");
     stores.backup.save("copy");
   }).not.toThrow();
+});
+
+test("a version 2 save round-trips through the data module", () => {
+  const ready = tickEggHunt(initialState(), 396_209).state;
+  const hunting = tickEggHunt(tapEgg(openEggHunt(ready).state, 0), 1_000).state;
+  const raw = serializeSave({ state: hunting, lastSeenAt: 10 });
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  stores.store.save(raw);
+  const loaded = loadGame({ store: stores.store, backup: stores.backup, now: 20 });
+  expect(loaded.fresh).toBe(false);
+  expect(loaded.lastSeenAt).toBe(10);
+  expect(loaded.state.eggs).toBe(hunting.eggs);
+  expect(loaded.state.eggHunt).toEqual(hunting.eggHunt);
+  expect(data.storage.getItem(SAVE_KEY)).toBe(raw);
+  expect(fallback.writes).toEqual([]);
+});
+
+test("a version 1 save in the data module loads as version 2 with the initial hunt", () => {
+  const saved: Record<string, unknown> = { ...initialState(), moneyCents: 50 };
+  delete saved.eggHunt;
+  const raw = JSON.stringify({ version: 1, lastSeenAt: 40, state: saved });
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  stores.store.save(raw);
+  const loaded = loadGame({ store: stores.store, backup: stores.backup, now: 90 });
+  expect(loaded.fresh).toBe(false);
+  expect(loaded.state.moneyCents).toBe(50);
+  expect(loaded.state.eggHunt).toEqual(initialState().eggHunt);
+  expect(fallback.writes).toEqual([]);
+  stores.store.save(serializeSave({ state: loaded.state, lastSeenAt: loaded.lastSeenAt }));
+  const migrated = parseSave(data.storage.getItem(SAVE_KEY) ?? "");
+  expect(migrated.kind).toBe("ok");
+  if (migrated.kind !== "ok") return;
+  expect(migrated.save.version).toBe(2);
+  expect(migrated.save.state.moneyCents).toBe(50);
+  expect(migrated.save.state.eggHunt).toEqual(initialState().eggHunt);
 });
