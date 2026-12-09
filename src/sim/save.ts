@@ -1,19 +1,20 @@
 import { cropIds, start } from "./content.ts";
+import { readEggHunt } from "./eggHunt.ts";
 import { initialState } from "./state.ts";
 import type { Bed, CropId, GameState, Pantry } from "./types.ts";
 
-export const SAVE_VERSION = 1 as const;
+export const SAVE_VERSION = 2 as const;
 
 export type PersistedGameState = GameState & Record<string, unknown>;
 
-export type SaveV1 = {
+export type SaveV2 = {
   version: typeof SAVE_VERSION;
   lastSeenAt: number;
   state: PersistedGameState;
 };
 
 export type ParsedSave =
-  | { kind: "ok"; save: SaveV1 }
+  | { kind: "ok"; save: SaveV2 }
   | { kind: "corrupt"; raw: string }
   | { kind: "newer"; raw: string };
 
@@ -36,7 +37,7 @@ export function parseSave(raw: string): ParsedSave {
   if (typeof version === "number" && version > SAVE_VERSION) {
     return { kind: "newer", raw };
   }
-  if (version !== SAVE_VERSION) {
+  if (version !== 1 && version !== SAVE_VERSION) {
     return { kind: "corrupt", raw };
   }
   if (!isFiniteNumber(payload.lastSeenAt) || !isPlainObject(payload.state)) {
@@ -90,6 +91,8 @@ function reconcile(saved: Record<string, unknown>): PersistedGameState {
       next.pantry = reconcilePantry(saved.pantry, base.pantry);
     } else if (key === "upgrades") {
       next.upgrades = upgradeLevels(saved.upgrades, base.upgrades);
+    } else if (key === "eggHunt") {
+      next.eggHunt = readEggHunt(saved.eggHunt);
     } else if (typeof fallback === "number") {
       const value = saved[key];
       next[key] = isFiniteNumber(value) ? value : fallback;

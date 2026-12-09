@@ -50,6 +50,17 @@ export const season = {
   rushCustomerRate: 2,
 } as const;
 
+export const eggHunt = {
+  minGapMs: 5 * 60 * 1000,
+  maxGapMs: 8 * 60 * 1000,
+  durationMs: 20_000,
+  rewardMs: 150_000,
+  spotCount: 6,
+  appearEveryMs: 2_800,
+  goldenBonusEggs: 1,
+  minRewardEggs: 1,
+} as const;
+
 export const beds = { max: 6 } as const;
 export const start = { hens: 2, bedCount: 1, crop: "beans" } as const satisfies {
   hens: number;
