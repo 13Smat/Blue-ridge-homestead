@@ -34,6 +34,7 @@ type TrackFn = (event: string, props?: Record<string, string | number | boolean>
 
 type AppProps = {
   readonly storage?: StorageLike;
+  readonly portalStores?: { readonly store: SaveStore; readonly backup: SaveStore };
   readonly now?: () => number;
   readonly track?: TrackFn;
   readonly document?: VisibilityDocument;
@@ -85,8 +86,9 @@ function boot(props: AppProps): BootedSession {
   const storage = props.storage ?? browserStorage() ?? memoryStorage();
   const now = props.now ?? Date.now;
   const at = now();
-  const store = localStorageSaveStore(storage, SAVE_KEY);
-  const backup = localStorageSaveStore(storage, BACKUP_KEY);
+  const portalStores = props.storage === undefined ? props.portalStores : undefined;
+  const store = portalStores?.store ?? localStorageSaveStore(storage, SAVE_KEY);
+  const backup = portalStores?.backup ?? localStorageSaveStore(storage, BACKUP_KEY);
   const loaded = loadGame({ store, backup, now: at });
   const session = bootSession(loaded, at);
   const track = props.track ?? trackEvent;

@@ -23,6 +23,51 @@ test("app renders when browser storage is missing", () => {
   expect(() => renderToStaticMarkup(createElement(App))).not.toThrow();
 });
 
+test("passed storage stays the save store when portal stores are also provided", () => {
+  const cloudWrites: string[] = [];
+  const cloud = {
+    load: () => "from-cloud",
+    save(value: string) {
+      cloudWrites.push(value);
+    },
+  };
+  const storage = memory();
+  storage.setItem(SAVE_KEY, "{not json");
+  renderToStaticMarkup(
+    createElement(App, {
+      storage,
+      portalStores: { store: cloud, backup: cloud },
+      now: () => 5_000,
+    }),
+  );
+  expect(cloudWrites).toEqual([]);
+  expect(storage.getItem(BACKUP_KEY)).toBe("{not json");
+  expect(storage.getItem(SAVE_KEY)).not.toBe("{not json");
+});
+
+test("portal stores receive the save when no storage prop is passed", () => {
+  const writes: string[] = [];
+  let primary: string | null = "{not json";
+  const store = {
+    load: () => primary,
+    save(value: string) {
+      writes.push(value);
+      primary = value;
+    },
+  };
+  const backupWrites: string[] = [];
+  const backup = {
+    load: () => null,
+    save(value: string) {
+      backupWrites.push(value);
+    },
+  };
+  renderToStaticMarkup(createElement(App, { portalStores: { store, backup }, now: () => 5_000 }));
+  expect(backupWrites).toEqual(["{not json"]);
+  expect(writes).toHaveLength(1);
+  expect(primary).not.toBe("{not json");
+});
+
 test("a fresh save renders no welcome panel", () => {
   const markup = renderToStaticMarkup(createElement(App, { storage: memory(), now: () => 5_000 }));
   expect(markup).not.toContain('data-welcome="panel"');
