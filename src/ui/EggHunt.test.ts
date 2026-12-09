@@ -4,8 +4,10 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { SAVE_KEY, localStorageSaveStore } from "../platform/index.ts";
-import { initialState, serializeSave, tickEggHunt } from "../sim/index.ts";
+import { initialState, openEggHunt, serializeSave, tickEggHunt } from "../sim/index.ts";
 import { App } from "./App.tsx";
+import { useHomestead } from "./useHomestead.ts";
+import type { HuntNotice } from "./useHomestead.ts";
 
 type TrackCall = { event: string; props: Record<string, number> };
 
@@ -32,6 +34,12 @@ function installFrames() {
   };
   window.cancelAnimationFrame = () => {};
   return {
+    pump(now: number) {
+      const batch = queue.splice(0, queue.length);
+      for (const callback of batch) {
+        callback(now);
+      }
+    },
     async step(now: number) {
       const batch = queue.splice(0, queue.length);
       await act(async () => {
@@ -112,6 +120,42 @@ test("a clutch can be opened, tapped, and collected", async () => {
     dismiss.click();
   });
   expect(host.querySelector("[data-egg-hunt=result]")).toBeNull();
+
+  await act(async () => {
+    root.unmount();
+  });
+  host.remove();
+  frames.restore();
+});
+
+test("a tick after the hunt ends still reports the clutch once", async () => {
+  const hunting = openEggHunt(tickEggHunt(initialState(), 396_209).state).state;
+  const ends: HuntNotice[] = [];
+  const frames = installFrames();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  function Probe() {
+    const game = useHomestead(hunting, {
+      onHuntEnd(event) {
+        ends.push(event);
+      },
+    });
+    return createElement("span", { "data-eggs": game.state.eggs });
+  }
+
+  await act(async () => {
+    root.render(createElement(Probe));
+  });
+  await act(async () => {
+    frames.pump(1_000);
+    frames.pump(21_000);
+    frames.pump(22_000);
+  });
+
+  expect(host.querySelector("[data-eggs]")?.getAttribute("data-eggs")).toBe("5");
+  expect(ends).toEqual([{ kind: "ended", eggs: 0, golden: 0, reward: 5 }]);
 
   await act(async () => {
     root.unmount();
