@@ -171,13 +171,16 @@ test("narrow portrait lays the hud under the map band", () => {
   const next = css.indexOf("@media", at + 1);
   const block = css.slice(at, next === -1 ? undefined : next);
   expect(block).toContain("--map-band: calc(100cqw * 9 / 16)");
-  expect(block).toContain("height: var(--map-band)");
-  expect(block).toContain(".trail-map__frame::before");
+  expect(block).toContain("grid-template-rows: var(--map-band) auto");
   expect(block).toContain(".trail-map__frame .hud");
   expect(block).toContain("position: static");
+  expect(block).toContain("grid-row: 2");
   expect(block).not.toContain("bottom: 8px");
   expect(block).toContain("min-height: 44px");
   expect(block).toContain(".trail-map__frame .egg-hunt");
+  expect(block).toContain("height: var(--map-band)");
+  expect(block).toContain(".trail-map__frame .shop");
+  expect(block).toContain("z-index: 10");
 });
 
 test("map chrome does not counter-scale over the scene", () => {
