@@ -9,7 +9,10 @@ import { App } from "./App.tsx";
 import { useHomestead } from "./useHomestead.ts";
 import type { HuntNotice } from "./useHomestead.ts";
 
-type TrackCall = { event: string; props: Record<string, number> };
+type TrackCall = {
+  event: string;
+  props?: Record<string, string | number | boolean>;
+};
 
 function memory() {
   const values = new Map<string, string>();
