@@ -132,10 +132,44 @@ test("the map names the parkway", () => {
   expect(renderScene()).toContain("Blue Ridge Parkway");
 });
 
+test("hud chrome is outside the scaled scene", () => {
+  const markup = renderToStaticMarkup(
+    createElement(TrailMapScene, {
+      model: baseModel,
+      hud: createElement("p", { "data-chrome": "hud" }, "HUD"),
+    }),
+  );
+  const classAt = markup.indexOf('class="trail-map__scene"');
+  const open = markup.lastIndexOf("<div", classAt);
+  let depth = 0;
+  let close = -1;
+  for (let i = open; i < markup.length; i += 1) {
+    if (markup.startsWith("<div", i)) depth += 1;
+    if (markup.startsWith("</div>", i)) {
+      depth -= 1;
+      if (depth === 0) {
+        close = i;
+        break;
+      }
+    }
+  }
+  expect(markup.indexOf('data-chrome="hud"')).toBeGreaterThan(close);
+});
+
 test("an empty farm still shows the coop and the stand", () => {
   const markup = renderScene({ beds: [], hasSawmill: false });
   expect(markup).toContain("Coop");
   expect(markup).toContain("Stand");
+});
+
+test("map chrome does not counter-scale over the scene", () => {
+  const uiDir = fileURLToPath(new URL("../ui/", import.meta.url));
+  for (const name of ["hud.css", "settings.css", "welcome.css"]) {
+    const text = readFileSync(join(uiDir, name), "utf8");
+    expect(text.includes("100cqw"), name).toBe(false);
+  }
+  const hud = readFileSync(join(uiDir, "hud.css"), "utf8");
+  expect(hud).toContain("position: fixed");
 });
 
 test("scene sources do not reference the sim layer", () => {
