@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { initialState, parseSave } from "../sim/index.ts";
-import { BACKUP_KEY, SAVE_KEY, loadGame, localStorageSaveStore } from "./saveStore.ts";
+import { initialState, openEggHunt, parseSave, serializeSave, tapEgg, tickEggHunt } from "../sim/index.ts";
+import { BACKUP_KEY, SAVE_KEY, dataModuleSaveStores, loadGame, localStorageSaveStore } from "./saveStore.ts";
 import type { SaveStore } from "./saveStore.ts";
 
 function memory(): { store: SaveStore; writes: string[] } {
@@ -113,4 +113,165 @@ test("a backup failure leaves the primary unchanged", () => {
   expect(loaded.persist).toBe(false);
   expect(primary.store.load()).toBe("{not json");
   expect(primary.writes).toEqual([]);
+});
+
+type Recorded = { key: string; value: string };
+
+function recordingStore(initial?: Map<string, string>): {
+  storage: Pick<Storage, "getItem" | "setItem">;
+  writes: Recorded[];
+} {
+  const values = initial ?? new Map<string, string>();
+  const writes: Recorded[] = [];
+  return {
+    writes,
+    storage: {
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        writes.push({ key, value });
+        values.set(key, value);
+      },
+    },
+  };
+}
+
+test("the data module store writes both keys only to the data module", () => {
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  expect(stores.store.load()).toBeNull();
+  expect(stores.backup.load()).toBeNull();
+  stores.store.save("homestead");
+  stores.backup.save("copy");
+  expect(data.writes).toEqual([
+    { key: SAVE_KEY, value: "homestead" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(fallback.writes).toEqual([]);
+  expect(stores.store.load()).toBe("homestead");
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a data module throw falls back to localStorage for both keys", () => {
+  const dataWrites: Recorded[] = [];
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem() {
+        const error = new Error("dataModuleDisabled");
+        error.name = "dataModuleDisabled";
+        throw error;
+      },
+      setItem(key, value) {
+        dataWrites.push({ key, value });
+      },
+    },
+    fallback: fallback.storage,
+  });
+  expect(stores.store.load()).toBeNull();
+  stores.store.save("homestead");
+  stores.backup.save("copy");
+  expect(dataWrites).toEqual([]);
+  expect(fallback.writes).toEqual([
+    { key: SAVE_KEY, value: "homestead" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(stores.store.load()).toBe("homestead");
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a later data module write failure keeps both keys on the fallback", () => {
+  const fallback = recordingStore(new Map([[SAVE_KEY, "cloud"]]));
+  let allowWrite = true;
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem(key) {
+        return key === SAVE_KEY ? "cloud" : null;
+      },
+      setItem() {
+        if (!allowWrite) {
+          const error = new Error("dataModuleDisabled");
+          error.name = "dataModuleDisabled";
+          throw error;
+        }
+      },
+    },
+    fallback: fallback.storage,
+  });
+  expect(stores.store.load()).toBe("cloud");
+  allowWrite = false;
+  stores.store.save("local");
+  stores.backup.save("copy");
+  expect(fallback.writes).toEqual([
+    { key: SAVE_KEY, value: "local" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a throw from both stores leaves load empty and save quiet", () => {
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem() {
+        throw new Error("dataModuleDisabled");
+      },
+      setItem() {
+        throw new Error("dataModuleDisabled");
+      },
+    },
+    fallback: {
+      getItem() {
+        throw new Error("blocked");
+      },
+      setItem() {
+        throw new Error("blocked");
+      },
+    },
+  });
+  expect(stores.store.load()).toBeNull();
+  expect(() => {
+    stores.store.save("homestead");
+    stores.backup.save("copy");
+  }).not.toThrow();
+});
+
+test("a version 2 save round-trips through the data module", () => {
+  const ready = tickEggHunt(initialState(), 396_209).state;
+  const hunting = tickEggHunt(tapEgg(openEggHunt(ready).state, 0), 1_000).state;
+  const raw = serializeSave({ state: hunting, lastSeenAt: 10 });
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  stores.store.save(raw);
+  const loaded = loadGame({ store: stores.store, backup: stores.backup, now: 20 });
+  expect(loaded.fresh).toBe(false);
+  expect(loaded.lastSeenAt).toBe(10);
+  expect(loaded.state.eggs).toBe(hunting.eggs);
+  expect(loaded.state.eggHunt).toEqual(hunting.eggHunt);
+  expect(data.storage.getItem(SAVE_KEY)).toBe(raw);
+  expect(fallback.writes).toEqual([]);
+});
+
+test("a version 1 save in the data module loads as version 2 with the initial hunt", () => {
+  const saved: Record<string, unknown> = { ...initialState(), moneyCents: 50 };
+  delete saved.eggHunt;
+  const raw = JSON.stringify({ version: 1, lastSeenAt: 40, state: saved });
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  stores.store.save(raw);
+  const loaded = loadGame({ store: stores.store, backup: stores.backup, now: 90 });
+  expect(loaded.fresh).toBe(false);
+  expect(loaded.state.moneyCents).toBe(50);
+  expect(loaded.state.eggHunt).toEqual(initialState().eggHunt);
+  expect(fallback.writes).toEqual([]);
+  stores.store.save(serializeSave({ state: loaded.state, lastSeenAt: loaded.lastSeenAt }));
+  const migrated = parseSave(data.storage.getItem(SAVE_KEY) ?? "");
+  expect(migrated.kind).toBe("ok");
+  if (migrated.kind !== "ok") return;
+  expect(migrated.save.version).toBe(2);
+  expect(migrated.save.state.moneyCents).toBe(50);
+  expect(migrated.save.state.eggHunt).toEqual(initialState().eggHunt);
 });

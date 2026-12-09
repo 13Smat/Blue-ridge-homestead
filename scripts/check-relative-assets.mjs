@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const htmlPath = resolve("dist/index.html");
+const htmlPath = resolve(process.argv[2] ?? "dist/index.html");
 const html = readFileSync(htmlPath, "utf8");
 const refs = [...html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(
   (match) => match[1],

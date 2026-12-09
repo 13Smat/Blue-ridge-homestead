@@ -41,3 +41,17 @@ jobs:
           name: dist
           path: dist
           if-no-files-found: error
+
+      - name: Package portal zips
+        env:
+          VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          VITE_POSTHOG_HOST: ${{ secrets.VITE_POSTHOG_HOST }}
+          VITE_BUILD: ${{ github.sha }}
+        run: npm run package:portals
+
+      - name: Upload portal zips
+        uses: actions/upload-artifact@v7
+        with:
+          name: portal-zips
+          path: portal-zips/*.zip
+          if-no-files-found: error
