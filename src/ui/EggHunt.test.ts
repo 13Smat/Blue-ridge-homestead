@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /// <reference lib="dom" />
-import { act, createElement } from "react";
+import { StrictMode, act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { SAVE_KEY, localStorageSaveStore } from "../platform/index.ts";
@@ -159,6 +159,51 @@ test("a tick after the hunt ends still reports the clutch once", async () => {
 
   expect(host.querySelector("[data-eggs]")?.getAttribute("data-eggs")).toBe("5");
   expect(ends).toEqual([{ kind: "ended", eggs: 0, golden: 0, reward: 5 }]);
+
+  await act(async () => {
+    root.unmount();
+  });
+  host.remove();
+  frames.restore();
+});
+
+test("strict mode tracks the hunt start and end once", async () => {
+  const storage = memory();
+  const ready = tickEggHunt(initialState(), 396_209).state;
+  localStorageSaveStore(storage, SAVE_KEY).save(serializeSave({ state: ready, lastSeenAt: 1_000 }));
+  const calls: TrackCall[] = [];
+  const frames = installFrames();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(
+      createElement(
+        StrictMode,
+        null,
+        createElement(App, {
+          storage,
+          now: () => 1_000,
+          track(event, props) {
+            calls.push({ event, props });
+          },
+        }),
+      ),
+    );
+  });
+
+  await act(async () => {
+    requireButton(host, "[data-egg-hunt=prompt]").click();
+  });
+  await frames.step(1_000);
+  await frames.step(21_000);
+
+  expect(calls.filter((call) => call.event === "brh_minigame_start")).toEqual([
+    { event: "brh_minigame_start", props: {} },
+  ]);
+  expect(calls.filter((call) => call.event === "brh_minigame_end")).toEqual([
+    { event: "brh_minigame_end", props: { eggs: 0, golden: 0, reward: 5 } },
+  ]);
 
   await act(async () => {
     root.unmount();
