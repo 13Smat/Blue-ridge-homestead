@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { initialState, parseSave } from "../sim/index.ts";
-import { BACKUP_KEY, SAVE_KEY, loadGame, localStorageSaveStore } from "./saveStore.ts";
+import { BACKUP_KEY, SAVE_KEY, dataModuleSaveStores, loadGame, localStorageSaveStore } from "./saveStore.ts";
 import type { SaveStore } from "./saveStore.ts";
 
 function memory(): { store: SaveStore; writes: string[] } {
@@ -113,4 +113,126 @@ test("a backup failure leaves the primary unchanged", () => {
   expect(loaded.persist).toBe(false);
   expect(primary.store.load()).toBe("{not json");
   expect(primary.writes).toEqual([]);
+});
+
+type Recorded = { key: string; value: string };
+
+function recordingStore(initial?: Map<string, string>): {
+  storage: Pick<Storage, "getItem" | "setItem">;
+  writes: Recorded[];
+} {
+  const values = initial ?? new Map<string, string>();
+  const writes: Recorded[] = [];
+  return {
+    writes,
+    storage: {
+      getItem(key) {
+        return values.get(key) ?? null;
+      },
+      setItem(key, value) {
+        writes.push({ key, value });
+        values.set(key, value);
+      },
+    },
+  };
+}
+
+test("the data module store writes both keys only to the data module", () => {
+  const data = recordingStore();
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({ data: data.storage, fallback: fallback.storage });
+  expect(stores.store.load()).toBeNull();
+  expect(stores.backup.load()).toBeNull();
+  stores.store.save("homestead");
+  stores.backup.save("copy");
+  expect(data.writes).toEqual([
+    { key: SAVE_KEY, value: "homestead" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(fallback.writes).toEqual([]);
+  expect(stores.store.load()).toBe("homestead");
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a data module throw falls back to localStorage for both keys", () => {
+  const dataWrites: Recorded[] = [];
+  const fallback = recordingStore();
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem() {
+        const error = new Error("dataModuleDisabled");
+        error.name = "dataModuleDisabled";
+        throw error;
+      },
+      setItem(key, value) {
+        dataWrites.push({ key, value });
+      },
+    },
+    fallback: fallback.storage,
+  });
+  expect(stores.store.load()).toBeNull();
+  stores.store.save("homestead");
+  stores.backup.save("copy");
+  expect(dataWrites).toEqual([]);
+  expect(fallback.writes).toEqual([
+    { key: SAVE_KEY, value: "homestead" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(stores.store.load()).toBe("homestead");
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a later data module write failure keeps both keys on the fallback", () => {
+  const fallback = recordingStore(new Map([[SAVE_KEY, "cloud"]]));
+  let allowWrite = true;
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem(key) {
+        return key === SAVE_KEY ? "cloud" : null;
+      },
+      setItem() {
+        if (!allowWrite) {
+          const error = new Error("dataModuleDisabled");
+          error.name = "dataModuleDisabled";
+          throw error;
+        }
+      },
+    },
+    fallback: fallback.storage,
+  });
+  expect(stores.store.load()).toBe("cloud");
+  allowWrite = false;
+  stores.store.save("local");
+  stores.backup.save("copy");
+  expect(fallback.writes).toEqual([
+    { key: SAVE_KEY, value: "local" },
+    { key: BACKUP_KEY, value: "copy" },
+  ]);
+  expect(stores.backup.load()).toBe("copy");
+});
+
+test("a throw from both stores leaves load empty and save quiet", () => {
+  const stores = dataModuleSaveStores({
+    data: {
+      getItem() {
+        throw new Error("dataModuleDisabled");
+      },
+      setItem() {
+        throw new Error("dataModuleDisabled");
+      },
+    },
+    fallback: {
+      getItem() {
+        throw new Error("blocked");
+      },
+      setItem() {
+        throw new Error("blocked");
+      },
+    },
+  });
+  expect(stores.store.load()).toBeNull();
+  expect(() => {
+    stores.store.save("homestead");
+    stores.backup.save("copy");
+  }).not.toThrow();
 });

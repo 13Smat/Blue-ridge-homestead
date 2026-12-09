@@ -23,6 +23,67 @@ export function localStorageSaveStore(
   };
 }
 
+export function dataModuleSaveStores(input: {
+  data: Pick<Storage, "getItem" | "setItem">;
+  fallback: Pick<Storage, "getItem" | "setItem">;
+}): { store: SaveStore; backup: SaveStore } {
+  let useFallback = false;
+
+  const readFallback = (key: string): string | null => {
+    try {
+      return input.fallback.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+
+  const writeFallback = (key: string, value: string): void => {
+    try {
+      input.fallback.setItem(key, value);
+    } catch {
+      return;
+    }
+  };
+
+  const load = (key: string): string | null => {
+    if (useFallback) return readFallback(key);
+    try {
+      return input.data.getItem(key);
+    } catch {
+      useFallback = true;
+      return readFallback(key);
+    }
+  };
+
+  const save = (key: string, value: string): void => {
+    if (useFallback) {
+      writeFallback(key, value);
+      return;
+    }
+    try {
+      input.data.setItem(key, value);
+    } catch {
+      useFallback = true;
+      writeFallback(key, value);
+    }
+  };
+
+  return {
+    store: {
+      load: () => load(SAVE_KEY),
+      save: (value) => {
+        save(SAVE_KEY, value);
+      },
+    },
+    backup: {
+      load: () => load(BACKUP_KEY),
+      save: (value) => {
+        save(BACKUP_KEY, value);
+      },
+    },
+  };
+}
+
 export type LoadedGame = {
   state: PersistedGameState;
   lastSeenAt: number;
