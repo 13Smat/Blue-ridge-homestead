@@ -13,6 +13,10 @@ export function useGameLoop(onElapsed: (seconds: number) => void): void {
     let frame = 0;
 
     function tick(nowMs: number): void {
+      if (import.meta.env.DEV && document.documentElement.dataset.brhCapture === "1") {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const sample = sampleElapsed(anchorMs, nowMs, document.visibilityState === "visible");
       anchorMs = sample.anchorMs;
       if (sample.elapsedSeconds > 0) {
