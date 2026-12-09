@@ -176,8 +176,8 @@ export function TrailMapScene({
             </div>
           ))}
           {showFog && <div className="trail-map__fog" data-piece="fog" />}
-          {hud}
         </div>
+        {hud}
         {overlay}
       </div>
     </div>

@@ -15,6 +15,7 @@ void start(rootElement);
 async function start(root: HTMLElement): Promise<void> {
   let portalStores: { readonly store: SaveStore; readonly backup: SaveStore } | undefined;
   let markPlayable: () => void = () => {};
+  const reelStorage = await devReelStorage();
   await runPortalBoot({
     portal: import.meta.env.VITE_PORTAL,
     async bootCrazyGames() {
@@ -27,8 +28,15 @@ async function start(root: HTMLElement): Promise<void> {
   });
   createRoot(root).render(
     <StrictMode>
-      <App portalStores={portalStores} />
+      <App portalStores={portalStores} storage={reelStorage} />
     </StrictMode>,
   );
   markPlayable();
+}
+
+async function devReelStorage(): Promise<Pick<Storage, "getItem" | "setItem"> | undefined> {
+  if (!import.meta.env.DEV) return undefined;
+  if (new URLSearchParams(window.location.search).get("reel") !== "1") return undefined;
+  const { memoryStorage } = await import("./ui/reel.ts");
+  return memoryStorage();
 }
