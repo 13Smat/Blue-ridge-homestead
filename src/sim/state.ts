@@ -1,4 +1,5 @@
 import { start } from "./content.ts";
+import { initialEggHunt } from "./eggHunt.ts";
 import type { GameState } from "./types.ts";
 
 export function initialState(): GameState {
@@ -12,6 +13,7 @@ export function initialState(): GameState {
     customerProgressMs: 0,
     stepRemainderMs: 0,
     seasonClock: 0,
+    eggHunt: initialEggHunt(),
     upgrades: {
       bed: 0,
       traffic: 0,

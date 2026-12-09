@@ -59,12 +59,14 @@ export function TrailMapScene({
   localHour,
   onBedSelect,
   hud,
+  overlay,
 }: {
   readonly model: TrailMapSceneModel;
   readonly rush?: boolean;
   readonly localHour?: number;
   readonly onBedSelect?: (index: number) => void;
   readonly hud?: ReactNode;
+  readonly overlay?: ReactNode;
 }) {
   const presentation = presentTrailMap(model);
   const showFog =
@@ -176,6 +178,7 @@ export function TrailMapScene({
           {showFog && <div className="trail-map__fog" data-piece="fog" />}
           {hud}
         </div>
+        {overlay}
       </div>
     </div>
   );

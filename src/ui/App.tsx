@@ -16,6 +16,7 @@ import { TrailMapScene } from "../scene/index.ts";
 import { isRushActive } from "../sim/index.ts";
 import type { GameState } from "../sim/index.ts";
 import { AnalyticsSettings } from "./AnalyticsSettings.tsx";
+import { EggHunt } from "./EggHunt.tsx";
 import { Hud } from "./Hud.tsx";
 import { leafRushEvent } from "./rushWatch.ts";
 import { Shop } from "./Shop.tsx";
@@ -158,6 +159,15 @@ export function App(props: AppProps) {
       rush={rush}
       localHour={localHour}
       onBedSelect={game.selectBed}
+      overlay={
+        <EggHunt
+          hunt={game.state.eggHunt}
+          notice={game.huntNotice}
+          onOpen={game.openHunt}
+          onTap={game.tapEgg}
+          onDismiss={game.dismissHuntNotice}
+        />
+      }
       hud={
         <>
           <Hud state={game.state} shopOpen={game.shopOpen} onToggleShop={game.toggleShop} />

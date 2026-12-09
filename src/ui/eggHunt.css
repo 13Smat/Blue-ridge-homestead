@@ -1,0 +1,125 @@
+.egg-hunt {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.egg-hunt__prompt,
+.egg-hunt__egg,
+.egg-hunt__card,
+.egg-hunt__card button {
+  pointer-events: auto;
+}
+
+.egg-hunt__prompt,
+.egg-hunt__egg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  color: #2a1c12;
+}
+
+.egg-hunt__prompt {
+  width: clamp(48px, 14cqw, 168px);
+  height: clamp(48px, 10cqw, 96px);
+  padding: 6px 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.egg-hunt__egg {
+  width: clamp(48px, 7cqw, 84px);
+  height: clamp(48px, 7cqw, 84px);
+  background: transparent;
+  border: 0;
+}
+
+.egg-hunt__egg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.egg-hunt__banner,
+.egg-hunt__bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-sizing: border-box;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  color: #2a1c12;
+}
+
+.egg-hunt__banner {
+  top: 8px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 18px;
+  font-weight: 700;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.egg-hunt__bar {
+  top: 48px;
+  width: min(240px, 70%);
+  height: 10px;
+  background: #e7dcc4;
+  border: 2px solid #6b3a2a;
+}
+
+.egg-hunt__bar span {
+  display: block;
+  height: 100%;
+  background: #d4a24c;
+}
+
+.egg-hunt__card {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 16px;
+  text-align: center;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 20px;
+  line-height: 1.25;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.egg-hunt__card p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.egg-hunt__card button {
+  box-sizing: border-box;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 18px;
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  color: #2a1c12;
+  background: #f7f1df;
+  border: 3px solid #6b3a2a;
+}
