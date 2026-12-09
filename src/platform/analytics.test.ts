@@ -259,6 +259,87 @@ test("a capture queued before the client loads is flushed, and opt-out drops it"
   expect(delivered.inits[0]?.persistence).toBe("localStorage");
 });
 
+test("an opted-out start does not subscribe, and opting in starts one session", () => {
+  const harness = build();
+  harness.analytics.setOptOut(true);
+  let listeners = 0;
+  const page: AnalyticsPage = {
+    visibilityState: "visible",
+    addEventListener() {
+      listeners += 1;
+    },
+    removeEventListener() {
+      listeners -= 1;
+    },
+  };
+  const stop = harness.analytics.start(page);
+  expect(listeners).toBe(0);
+  expect(events(harness, "brh_session_start")).toEqual([]);
+  harness.analytics.setOptOut(false);
+  expect(listeners).toBe(2);
+  expect(events(harness, "brh_session_start")).toHaveLength(1);
+  stop();
+  expect(listeners).toBe(0);
+  expect(events(harness, "brh_session_end")).toEqual([]);
+});
+
+test("a hidden page waits until it is visible to start", () => {
+  const harness = build();
+  harness.page.hide();
+  harness.analytics.start(harness.page.page);
+  expect(events(harness, "brh_session_start")).toEqual([]);
+  harness.page.show();
+  expect(events(harness, "brh_session_start")).toHaveLength(1);
+});
+
+test("the clock passed to start is the session clock", () => {
+  const harness = build();
+  const at = new Date(2026, 5, 4, 15, 30).getTime();
+  harness.analytics.start(harness.page.page, () => at);
+  const start = events(harness, "brh_session_start")[0];
+  expect(start?.properties.local_hour).toBe(15);
+  expect(start?.properties.days_since_first_seen).toBe(0);
+  expect(readAnon(harness.store).firstSeenAt).toBe(at);
+});
+
+test("corrupt anon json is replaced and the send still happens", () => {
+  const harness = build();
+  harness.store.setItem(ANON_STORAGE_KEY, "{");
+  harness.analytics.track("brh_offline_return", { away_seconds: 1, credited_seconds: 1, payout: 1 });
+  expect(harness.sink.captures).toHaveLength(1);
+  expect(readAnon(harness.store).anonId).toBe("anon-1");
+  expect(harness.uuids).toBe(1);
+});
+
+test("a throwing id generator skips the send", () => {
+  const store = memory();
+  const sink = fakeClient();
+  const analytics = createAnalytics({
+    ...baseDeps(store),
+    client: sink.client,
+    randomUUID() {
+      throw new Error("unavailable");
+    },
+  });
+  expect(() =>
+    analytics.track("brh_offline_return", { away_seconds: 1, credited_seconds: 1, payout: 1 }),
+  ).not.toThrow();
+  expect(sink.captures).toEqual([]);
+  expect(store.getItem(ANON_STORAGE_KEY)).toBeNull();
+});
+
+test("a missing session count starts at one", () => {
+  const harness = build();
+  const seen = new Date(2026, 5, 1, 8, 0).getTime();
+  harness.store.setItem(ANON_STORAGE_KEY, JSON.stringify({ anonId: "anon-1", firstSeenAt: seen }));
+  harness.clock.set(seen);
+  harness.analytics.start(harness.page.page);
+  expect(events(harness, "brh_session_start")[0]?.properties.session_index).toBe(1);
+  expect(readAnon(harness.store).sessions).toBe(1);
+  expect(readAnon(harness.store).firstSeenAt).toBe(seen);
+  expect(harness.uuids).toBe(0);
+});
+
 async function settled(): Promise<void> {
   for (let step = 0; step < 6; step += 1) await Promise.resolve();
 }
@@ -334,7 +415,9 @@ function expectedConfig(anonId: string): AnalyticsClientConfig {
     disable_session_recording: true,
     capture_exceptions: false,
     cross_subdomain_cookie: false,
+    opt_out_capturing_persistence_type: "localStorage",
     advanced_disable_flags: true,
+    advanced_disable_decide: true,
     bootstrap: { distinctID: anonId },
   };
 }

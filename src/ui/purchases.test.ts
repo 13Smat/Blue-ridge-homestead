@@ -13,6 +13,16 @@ test("the first successful buy reports the purchase and the first-purchase event
   expect(settled.state.moneyCents).toBe(499_000);
 });
 
+test("the first corn buy is a purchase, a first purchase, and an unlock", () => {
+  const before = { ...initialState(), moneyCents: 500_000 };
+  const settled = settlePurchase(before, "corn", 6);
+  expect(settled.events).toEqual([
+    { event: "brh_upgrade_purchased", props: { upgrade_id: "corn", level: 1, cost: 7_500 } },
+    { event: "brh_first_purchase", props: { seconds_since_start: 6 } },
+    { event: "brh_unlock", props: { what: "corn", seconds_since_start: 6 } },
+  ]);
+});
+
 test("a later buy reports only the purchase", () => {
   const before = { ...initialState(), moneyCents: 500_000 };
   const first = settlePurchase(before, "bed", 4);

@@ -1,11 +1,11 @@
 .settings {
   --scene-width: 1600px;
   position: absolute;
-  right: 16px;
-  top: 776px;
+  right: 148px;
+  bottom: 72px;
   z-index: 9;
   transform: scale(calc(var(--scene-width) / 100cqw));
-  transform-origin: top right;
+  transform-origin: bottom right;
 }
 
 .settings__open,

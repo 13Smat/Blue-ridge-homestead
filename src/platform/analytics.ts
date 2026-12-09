@@ -18,7 +18,9 @@ export type AnalyticsClientConfig = {
   readonly disable_session_recording: true;
   readonly capture_exceptions: false;
   readonly cross_subdomain_cookie: false;
+  readonly opt_out_capturing_persistence_type: "localStorage";
   readonly advanced_disable_flags: true;
+  readonly advanced_disable_decide: true;
   readonly bootstrap: { readonly distinctID: string };
 };
 
@@ -57,7 +59,7 @@ export type Analytics = {
   track(event: string, props?: EventProps): void;
   setOptOut(optedOut: boolean): void;
   optedOut(): boolean;
-  start(page: AnalyticsPage): () => void;
+  start(page: AnalyticsPage, now?: () => number): () => void;
   secondsSinceSessionStart(at: number): number;
 };
 
@@ -94,10 +96,13 @@ export function createAnalytics(deps: AnalyticsDeps): Analytics {
   let sessionStartedAt: number | undefined;
   let attached = false;
   let boundPage: AnalyticsPage | undefined;
+  let wanted: AnalyticsPage | undefined;
   let cancelTimer = () => {};
-  let stopBound = () => {};
+  let unlisten = () => {};
+  let clock = deps.now;
   let active: AnalyticsClient | undefined;
   let initialized = false;
+  let loadGeneration = 0;
   let loading: Promise<AnalyticsClient | undefined> | undefined;
   let queue: PendingCapture[] = [];
 
@@ -120,44 +125,66 @@ export function createAnalytics(deps: AnalyticsDeps): Analytics {
       return;
     }
     if (optedOut) {
+      loadGeneration += 1;
+      loading = undefined;
       queue = [];
       active?.optOut();
       clearTimer();
       return;
     }
     active?.optIn();
-    if (attached) resume(deps.now());
+    if (wanted !== undefined && !attached) connect(wanted);
+    else if (attached) resume(clock());
   }
 
   function track(event: string, props?: EventProps): void {
     if (!canSend()) return;
-    const record = ensureAnon(deps.now());
+    const record = ensureAnon(clock());
     if (record === undefined) return;
     deliver(event, props, record.anonId);
   }
 
-  function start(page: AnalyticsPage): () => void {
+  function start(page: AnalyticsPage, now?: () => number): () => void {
     if (key === "") return () => {};
-    if (attached && boundPage === page) return stopBound;
-    stopBound();
+    if (now !== undefined) clock = now;
+    wanted = page;
+    const stop = () => {
+      if (wanted === page) wanted = undefined;
+      if (boundPage === page) detach();
+    };
+    if (readOptOut()) return stop;
+    connect(page);
+    return stop;
+  }
+
+  function connect(page: AnalyticsPage): void {
+    if (attached && boundPage === page) {
+      resume(clock());
+      return;
+    }
+    detach();
     attached = true;
     boundPage = page;
     const onVisibility = () => {
-      if (page.visibilityState === "hidden") hide(deps.now());
-      else show(deps.now());
+      if (page.visibilityState === "hidden") hide(clock());
+      else show(clock());
     };
-    const onPageHide = () => endFromPageHide(deps.now());
+    const onPageHide = () => endFromPageHide(clock());
     page.addEventListener("visibilitychange", onVisibility);
     page.addEventListener("pagehide", onPageHide);
-    stopBound = () => {
-      if (!attached) return;
-      attached = false;
-      clearTimer();
+    unlisten = () => {
       page.removeEventListener("visibilitychange", onVisibility);
       page.removeEventListener("pagehide", onPageHide);
     };
-    resume(deps.now());
-    return stopBound;
+    resume(clock());
+  }
+
+  function detach(): void {
+    attached = false;
+    boundPage = undefined;
+    clearTimer();
+    unlisten();
+    unlisten = () => {};
   }
 
   function secondsSinceSessionStart(at: number): number {
@@ -169,6 +196,7 @@ export function createAnalytics(deps: AnalyticsDeps): Analytics {
     if (boundPage === undefined || !canSend()) return;
     if (boundPage.visibilityState === "hidden") {
       if (phase === "visible") hide(at);
+      else if (phase === "hidden") arm(HIDDEN_END_MS - Math.max(0, at - mark));
       return;
     }
     if (phase === "visible") {
@@ -219,7 +247,8 @@ export function createAnalytics(deps: AnalyticsDeps): Analytics {
   }
 
   function onTimer(): void {
-    const at = deps.now();
+    if (!canSend()) return;
+    const at = clock();
     if (phase === "visible") {
       accountVisible(at);
       return;
@@ -354,16 +383,21 @@ export function createAnalytics(deps: AnalyticsDeps): Analytics {
   function pump(): void {
     const loadClient = deps.loadClient;
     if (loadClient === undefined) return;
-    loading ??= loadClient()
-      .then((next) => {
-        if (!canSend()) return undefined;
-        const record = readAnon();
-        if (record === undefined) return undefined;
-        ensureInit(next, record.anonId);
-        return active;
-      })
-      .catch(() => undefined);
-    void loading.then((ready) => {
+    const generation = loadGeneration;
+    if (loading === undefined) {
+      loading = loadClient()
+        .then((next) => {
+          if (generation !== loadGeneration || !canSend()) return undefined;
+          const record = readAnon();
+          if (record === undefined) return undefined;
+          ensureInit(next, record.anonId);
+          return active;
+        })
+        .catch(() => undefined);
+    }
+    const pending = loading;
+    void pending.then((ready) => {
+      if (generation !== loadGeneration) return;
       if (ready === undefined || !canSend()) {
         queue = [];
         if (!initialized) loading = undefined;
@@ -397,10 +431,13 @@ export function track(event: string, props?: EventProps): void {
   sharedAnalytics().track(event, props);
 }
 
-export function startAnalytics(input?: { readonly document?: AnalyticsPage }): () => void {
+export function startAnalytics(input?: {
+  readonly document?: AnalyticsPage;
+  readonly now?: () => number;
+}): () => void {
   const page = input?.document ?? globalPage();
   if (page === undefined) return () => {};
-  return sharedAnalytics().start(page);
+  return sharedAnalytics().start(page, input?.now);
 }
 
 export function setAnalyticsOptOut(optedOut: boolean): void {
@@ -449,7 +486,9 @@ function loadPostHog(): Promise<AnalyticsClient> {
         disable_session_recording: config.disable_session_recording,
         capture_exceptions: config.capture_exceptions,
         cross_subdomain_cookie: config.cross_subdomain_cookie,
+        opt_out_capturing_persistence_type: config.opt_out_capturing_persistence_type,
         advanced_disable_flags: config.advanced_disable_flags,
+        advanced_disable_decide: config.advanced_disable_decide,
         bootstrap: { distinctID: config.bootstrap.distinctID },
       });
     },
@@ -476,7 +515,9 @@ function clientConfig(host: string, anonId: string): AnalyticsClientConfig {
     disable_session_recording: true,
     capture_exceptions: false,
     cross_subdomain_cookie: false,
+    opt_out_capturing_persistence_type: "localStorage",
     advanced_disable_flags: true,
+    advanced_disable_decide: true,
     bootstrap: { distinctID: anonId },
   };
 }
