@@ -56,7 +56,9 @@ Rules:
 11. Balance regression: scripted greedy buyer reaches sawmill between 25 and 35 min (port of `balance/sim2.py`).
 
 ## Portal build flags
-One codebase, build-time flag `VITE_PORTAL=itch|crazygames|standalone`:
-- `crazygames`: load SDK script, call `gameplayStart()` when playable, use Data-module save adapter, hide any external links, no custom fullscreen button.
-- `itch`: localStorage save, analytics on.
-- Both: relative asset paths only.
+One codebase, build-time flag `VITE_PORTAL=itch|crazygames|standalone`. Empty, missing, and unknown values build as standalone.
+- `crazygames` loads `https://sdk.crazygames.com/crazygames-sdk-v3.js`. It calls `init()` when that function exists. It calls `gameplayStart()` when the homestead is playable, and `gameplayStop()` when the tab is hidden. Saves use the Data module when that module is available.
+- `itch` and `standalone`: `localStorage` saves. These builds do not load the SDK.
+- All three keep relative asset paths (`base: './'`). Analytics sends the `portal` super-property on every build.
+
+`npm run build:itch`, `npm run build:crazygames`, and `npm run build:standalone` write `portal-build/<portal>/`. `npm run package:portals` zips each of those builds with `index.html` at the zip root. `npm run build` does not set `VITE_PORTAL` and writes the standalone build to `dist/`. Upload steps are in [Upload portal builds](PORTAL-UPLOAD.md).
