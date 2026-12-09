@@ -7,9 +7,104 @@
     <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <title>Blue Ridge Homestead</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background-color: #5c3a22;
+      }
+
+      #boot-loader {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        padding: 16px;
+        background-color: #5c3a22;
+        background-image: repeating-linear-gradient(
+          90deg,
+          #6b4429 0 14px,
+          #5c3a22 14px 18px,
+          #4e301c 18px 40px,
+          #5c3a22 40px 48px
+        );
+        font-family: Palatino, "Palatino Linotype", Georgia, serif;
+        color: #2a1c12;
+      }
+
+      #boot-loader .boot-card {
+        box-sizing: border-box;
+        width: min(280px, 100%);
+        padding: 18px 16px 14px;
+        text-align: center;
+        background-color: #f4ead4;
+        border: 3px double #6b3a2a;
+      }
+
+      #boot-loader .boot-title,
+      #boot-loader .boot-status {
+        margin: 0;
+      }
+
+      #boot-loader .boot-title {
+        font-size: 18px;
+        font-weight: normal;
+        line-height: 1.2;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      #boot-loader .boot-status {
+        margin-top: 8px;
+        font-size: 16px;
+        line-height: 1.2;
+      }
+
+      #boot-loader .boot-bar {
+        height: 8px;
+        margin-top: 14px;
+        overflow: hidden;
+        border: 1px solid #6b3a2a;
+      }
+
+      #boot-loader .boot-bar span {
+        display: block;
+        width: 40%;
+        height: 100%;
+        background-color: #6b3a2a;
+        animation: boot-slide 1.2s ease-in-out infinite;
+      }
+
+      @keyframes boot-slide {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(150%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-loader .boot-bar span {
+          width: 100%;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-loader" role="status" aria-live="polite">
+        <div class="boot-card">
+          <p class="boot-title">Blue Ridge Homestead</p>
+          <p class="boot-status">Setting the table</p>
+          <div class="boot-bar" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
