@@ -1,20 +1,20 @@
 import { cropIds, start } from "./content.ts";
-import { readEggHunt } from "./eggHunt.ts";
+import { readMiniGames } from "./miniGames.ts";
 import { initialState } from "./state.ts";
 import type { Bed, CropId, GameState, Pantry } from "./types.ts";
 
-export const SAVE_VERSION = 2 as const;
+export const SAVE_VERSION = 3 as const;
 
 export type PersistedGameState = GameState & Record<string, unknown>;
 
-export type SaveV2 = {
+export type SaveV3 = {
   version: typeof SAVE_VERSION;
   lastSeenAt: number;
   state: PersistedGameState;
 };
 
 export type ParsedSave =
-  | { kind: "ok"; save: SaveV2 }
+  | { kind: "ok"; save: SaveV3 }
   | { kind: "corrupt"; raw: string }
   | { kind: "newer"; raw: string };
 
@@ -37,7 +37,7 @@ export function parseSave(raw: string): ParsedSave {
   if (typeof version === "number" && version > SAVE_VERSION) {
     return { kind: "newer", raw };
   }
-  if (version !== 1 && version !== SAVE_VERSION) {
+  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) {
     return { kind: "corrupt", raw };
   }
   if (!isFiniteNumber(payload.lastSeenAt) || !isPlainObject(payload.state)) {
@@ -91,8 +91,8 @@ function reconcile(saved: Record<string, unknown>): PersistedGameState {
       next.pantry = reconcilePantry(saved.pantry, base.pantry);
     } else if (key === "upgrades") {
       next.upgrades = upgradeLevels(saved.upgrades, base.upgrades);
-    } else if (key === "eggHunt") {
-      next.eggHunt = readEggHunt(saved.eggHunt);
+    } else if (key === "miniGames") {
+      next.miniGames = readMiniGames(saved.miniGames, saved.eggHunt);
     } else if (typeof fallback === "number") {
       const value = saved[key];
       next[key] = isFiniteNumber(value) ? value : fallback;
@@ -101,9 +101,10 @@ function reconcile(saved: Record<string, unknown>): PersistedGameState {
     }
   }
   for (const [key, value] of Object.entries(saved)) {
-    if (!(key in next)) {
-      next[key] = value;
+    if (key === "eggHunt" || key in next) {
+      continue;
     }
+    next[key] = value;
   }
   return next as PersistedGameState;
 }

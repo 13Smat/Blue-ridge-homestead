@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advance, initialState, openEggHunt, tapEgg as collectEgg, tickEggHunt } from "../sim/index.ts";
-import type { GameState, HuntEvent, UpgradeId } from "../sim/index.ts";
+import { advance, initialState, openMiniGame, serveCustomer, tapEgg as collectEgg, tickMiniGames } from "../sim/index.ts";
+import type { GameState, MiniGameEvent, StandGood, UpgradeId } from "../sim/index.ts";
 import { sceneModelFromState, selectBed as plantNextCrop } from "./present.ts";
 import { settlePurchase } from "./purchases.ts";
 import { createSnapshot } from "./snapshot.ts";
@@ -9,23 +9,21 @@ import { useGameLoop } from "./useGameLoop.ts";
 
 export type { GameSnapshot };
 
-export type HuntNotice = {
-  readonly eggs: number;
-  readonly golden: number;
-  readonly reward: number;
-};
+export type MiniGameNotice =
+  | { readonly game: "egg_hunt"; readonly eggs: number; readonly golden: number; readonly reward: number }
+  | { readonly game: "stand_rush"; readonly served: number; readonly streak: number; readonly reward: number };
 
 type HomesteadOptions = {
   readonly track?: (event: string, props?: Record<string, string | number | boolean>) => void;
   readonly secondsSinceStart?: () => number;
-  readonly onHuntEnd?: (event: HuntNotice) => void;
+  readonly onMiniGameEnd?: (event: MiniGameNotice) => void;
 };
 
 export function useHomestead(starting?: GameState, options?: HomesteadOptions): {
   readonly state: GameState;
   readonly scene: ReturnType<typeof sceneModelFromState>;
   readonly shopOpen: boolean;
-  readonly huntNotice: HuntNotice | null;
+  readonly notice: MiniGameNotice | null;
   readonly snapshot: () => GameSnapshot;
   readonly getState: () => GameState;
   readonly replaceState: (state: GameState) => void;
@@ -33,16 +31,17 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   readonly closeShop: () => void;
   readonly selectBed: (index: number) => void;
   readonly buy: (id: UpgradeId) => void;
-  readonly openHunt: () => void;
+  readonly openOffer: () => void;
   readonly tapEgg: (spotId: number) => void;
-  readonly dismissHuntNotice: () => void;
+  readonly serve: (good: StandGood) => void;
+  readonly dismissNotice: () => void;
 } {
   const [state, setState] = useState(() => starting ?? initialState());
   const [shopOpen, setShopOpen] = useState(false);
-  const [huntNotice, setHuntNotice] = useState<HuntNotice | null>(null);
+  const [notice, setNotice] = useState<MiniGameNotice | null>(null);
   const stateRef = useRef(state);
   const optionsRef = useRef(options);
-  const pending = useRef<HuntEvent[]>([]);
+  const pending = useRef<MiniGameEvent[]>([]);
   const reported = useRef(new Set<string>());
   const snapshot = useCallback(() => createSnapshot(stateRef)(), []);
   const getState = useCallback(() => stateRef.current, []);
@@ -59,7 +58,7 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   useEffect(() => {
     const events = pending.current.splice(0);
     const trackEvent = optionsRef.current?.track;
-    const onHuntEnd = optionsRef.current?.onHuntEnd;
+    const onMiniGameEnd = optionsRef.current?.onMiniGameEnd;
     for (const event of events) {
       const key = `${event.kind}:${event.id}`;
       if (reported.current.has(key)) {
@@ -67,23 +66,32 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
       }
       reported.current.add(key);
       if (event.kind === "started") {
-        trackEvent?.("brh_minigame_start", {});
+        trackEvent?.("brh_minigame_start", { game: event.game });
         continue;
       }
-      trackEvent?.("brh_minigame_end", {
-        eggs: event.eggs,
-        golden: event.golden,
+      if (event.game === "egg_hunt") {
+        const eggNotice = { game: "egg_hunt" as const, eggs: event.eggs, golden: event.golden, reward: event.reward };
+        trackEvent?.("brh_minigame_end", eggNotice);
+        onMiniGameEnd?.(eggNotice);
+        setNotice(eggNotice);
+        continue;
+      }
+      const rushNotice = {
+        game: "stand_rush" as const,
+        served: event.served,
+        streak: event.streak,
         reward: event.reward,
-      });
-      onHuntEnd?.(event);
-      setHuntNotice(event);
+      };
+      trackEvent?.("brh_minigame_end", rushNotice);
+      onMiniGameEnd?.(rushNotice);
+      setNotice(rushNotice);
     }
   }, [state]);
 
   useGameLoop((seconds) => {
     const elapsedMs = Math.round(seconds * 1000);
     setState((current) => {
-      const ticked = tickEggHunt(advance(current, seconds), elapsedMs);
+      const ticked = tickMiniGames(advance(current, seconds), elapsedMs);
       if (ticked.event !== null) {
         pending.current.push(ticked.event);
       }
@@ -95,7 +103,7 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
     state,
     scene: sceneModelFromState(state),
     shopOpen,
-    huntNotice,
+    notice,
     snapshot,
     getState,
     replaceState,
@@ -125,9 +133,9 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
         trackEvent(purchaseEvent.event, purchaseEvent.props);
       }
     },
-    openHunt() {
+    openOffer() {
       setState((current) => {
-        const opened = openEggHunt(current);
+        const opened = openMiniGame(current);
         if (opened.event !== null) {
           pending.current.push(opened.event);
         }
@@ -137,8 +145,11 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
     tapEgg(spotId: number) {
       setState((current) => collectEgg(current, spotId));
     },
-    dismissHuntNotice() {
-      setHuntNotice(null);
+    serve(good: StandGood) {
+      setState((current) => serveCustomer(current, good));
+    },
+    dismissNotice() {
+      setNotice(null);
     },
   };
 }

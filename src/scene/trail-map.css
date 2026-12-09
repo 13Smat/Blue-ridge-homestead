@@ -366,11 +366,22 @@
     z-index: 10;
   }
 
-  .trail-map__frame .egg-hunt {
+  .trail-map__frame .egg-hunt,
+  .trail-map__frame .stand-rush {
     inset: auto;
     top: 0;
     left: 0;
     width: 100%;
     height: var(--map-band);
+  }
+
+  .trail-map__frame .stand-rush__bubble {
+    left: 72%;
+    top: 34%;
+    font-size: 14px;
+  }
+
+  .trail-map__frame .stand-rush__banner {
+    font-size: 14px;
   }
 }

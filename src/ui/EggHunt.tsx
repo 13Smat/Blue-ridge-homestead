@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { eggHunt as eggHuntRules } from "../sim/index.ts";
-import type { EggHunt as EggHuntState, EggSpot } from "../sim/index.ts";
-import type { HuntNotice } from "./useHomestead.ts";
+import type { EggSpot, MiniGameOffer } from "../sim/index.ts";
+import type { MiniGameNotice } from "./useHomestead.ts";
 import "./eggHunt.css";
 
 const promptStyle: CSSProperties = {
@@ -12,24 +12,27 @@ const promptStyle: CSSProperties = {
 };
 
 export function EggHunt({
-  hunt,
+  offer,
   notice,
   onOpen,
   onTap,
   onDismiss,
 }: {
-  readonly hunt: EggHuntState;
-  readonly notice: HuntNotice | null;
+  readonly offer: MiniGameOffer;
+  readonly notice: MiniGameNotice | null;
   readonly onOpen: () => void;
   readonly onTap: (spotId: number) => void;
   readonly onDismiss: () => void;
 }) {
-  if (hunt.phase === "charging" && notice === null) {
+  const eggNotice = notice?.game === "egg_hunt" ? notice : null;
+  const hunting = offer.phase === "hunting" ? offer : null;
+  const prompt = offer.phase === "ready" && offer.game === "egg_hunt";
+  if (!prompt && hunting === null && eggNotice === null) {
     return null;
   }
   return (
     <div className="egg-hunt" data-egg-hunt="overlay">
-      {hunt.phase === "ready" ? (
+      {prompt ? (
         <button
           type="button"
           className="egg-hunt__prompt"
@@ -41,8 +44,8 @@ export function EggHunt({
           A clutch!
         </button>
       ) : null}
-      {hunt.phase === "hunting" ? <HuntField hunt={hunt} onTap={onTap} /> : null}
-      {notice !== null ? <HuntResult notice={notice} onDismiss={onDismiss} /> : null}
+      {hunting !== null ? <HuntField hunt={hunting} onTap={onTap} /> : null}
+      {eggNotice !== null ? <HuntResult notice={eggNotice} onDismiss={onDismiss} /> : null}
     </div>
   );
 }
@@ -51,7 +54,7 @@ function HuntField({
   hunt,
   onTap,
 }: {
-  readonly hunt: Extract<EggHuntState, { phase: "hunting" }>;
+  readonly hunt: Extract<MiniGameOffer, { phase: "hunting" }>;
   readonly onTap: (spotId: number) => void;
 }) {
   const tapped = new Set(hunt.tapped);
@@ -89,7 +92,13 @@ function HuntField({
   );
 }
 
-function HuntResult({ notice, onDismiss }: { readonly notice: HuntNotice; readonly onDismiss: () => void }) {
+function HuntResult({
+  notice,
+  onDismiss,
+}: {
+  readonly notice: Extract<MiniGameNotice, { game: "egg_hunt" }>;
+  readonly onDismiss: () => void;
+}) {
   return (
     <div className="egg-hunt__card" data-egg-hunt="result" data-reward={notice.reward} role="status">
       <p>{resultLine(notice)}</p>
@@ -100,7 +109,7 @@ function HuntResult({ notice, onDismiss }: { readonly notice: HuntNotice; readon
   );
 }
 
-function resultLine(notice: HuntNotice): string {
+function resultLine(notice: Extract<MiniGameNotice, { game: "egg_hunt" }>): string {
   const count = notice.reward === 1 ? "1 egg" : `${notice.reward} eggs`;
   if (notice.golden > 0) {
     return `The hens saved ${count} for you. One of them is golden.`;

@@ -61,6 +61,14 @@ export const eggHunt = {
   minRewardEggs: 1,
 } as const;
 
+export const standRush = {
+  durationMs: 20_000,
+  customerCount: 5,
+  arriveEveryMs: 3_500,
+  rewardMs: 137_000,
+  minRewardCents: 100,
+} as const;
+
 export const beds = { max: 6 } as const;
 export const start = { hens: 2, bedCount: 1, crop: "beans" } as const satisfies {
   hens: number;

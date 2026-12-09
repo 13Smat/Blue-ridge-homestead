@@ -1,0 +1,159 @@
+.stand-rush {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.stand-rush__prompt,
+.stand-rush__crate,
+.stand-rush__card,
+.stand-rush__card button {
+  pointer-events: auto;
+}
+
+.stand-rush__prompt,
+.stand-rush__crate {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  color: #2a1c12;
+}
+
+.stand-rush__prompt {
+  width: clamp(48px, 16cqw, 180px);
+  height: clamp(48px, 10cqw, 96px);
+  padding: 6px 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.stand-rush__crate {
+  bottom: 8px;
+  top: auto;
+  transform: translate(-50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: clamp(48px, 14cqw, 72px);
+  height: clamp(48px, 14cqw, 72px);
+  padding: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.stand-rush__crate svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.stand-rush__banner,
+.stand-rush__bar,
+.stand-rush__bubble {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-sizing: border-box;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  color: #2a1c12;
+}
+
+.stand-rush__banner,
+.stand-rush__bubble {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 18px;
+  font-weight: 700;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.stand-rush__banner {
+  top: 8px;
+  white-space: nowrap;
+}
+
+.stand-rush__bubble {
+  left: 50%;
+  top: auto;
+  bottom: calc(16px + clamp(48px, 14cqw, 72px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+}
+
+.stand-rush__car {
+  display: block;
+  width: 36px;
+  height: 18px;
+  flex: none;
+}
+
+.stand-rush__bar {
+  top: 48px;
+  width: min(240px, 70%);
+  height: 10px;
+  background: #e7dcc4;
+  border: 2px solid #6b3a2a;
+}
+
+.stand-rush__bar span {
+  display: block;
+  height: 100%;
+  background: #d4a24c;
+}
+
+.stand-rush__card {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 16px;
+  text-align: center;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 20px;
+  line-height: 1.25;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.stand-rush__card p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stand-rush__card button {
+  box-sizing: border-box;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 18px;
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  color: #2a1c12;
+  background: #f7f1df;
+  border: 3px solid #6b3a2a;
+}
