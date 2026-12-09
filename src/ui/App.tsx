@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BACKUP_KEY,
   SAVE_KEY,
   loadGame,
   localStorageSaveStore,
+  readAnalyticsOptOut,
+  secondsSinceSessionStart,
+  setAnalyticsOptOut,
+  startAnalytics,
   track as trackEvent,
   useAutosave,
 } from "../platform/index.ts";
@@ -11,7 +15,9 @@ import type { SaveStore } from "../platform/index.ts";
 import { TrailMapScene } from "../scene/index.ts";
 import { isRushActive } from "../sim/index.ts";
 import type { GameState } from "../sim/index.ts";
+import { AnalyticsSettings } from "./AnalyticsSettings.tsx";
 import { Hud } from "./Hud.tsx";
+import { leafRushEvent } from "./rushWatch.ts";
 import { Shop } from "./Shop.tsx";
 import { useReturnWatch } from "./returnWatch.ts";
 import { useHomestead } from "./useHomestead.ts";
@@ -23,7 +29,7 @@ type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
 type VisibilityDocument = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
 
-type TrackFn = (event: string, props: Record<string, number>) => void;
+type TrackFn = (event: string, props?: Record<string, string | number | boolean>) => void;
 
 type AppProps = {
   readonly storage?: StorageLike;
@@ -43,6 +49,12 @@ type BootedSession = {
 
 function readLocalHour(): number {
   return new Date().getHours();
+}
+
+function pageVisible(page: VisibilityDocument | undefined): boolean {
+  const target = page ?? (typeof document === "undefined" ? undefined : document);
+  if (target === undefined) return false;
+  return target.visibilityState !== "hidden";
 }
 
 function browserStorage(): StorageLike | undefined {
@@ -89,11 +101,25 @@ function boot(props: AppProps): BootedSession {
 
 export function App(props: AppProps) {
   const [booted] = useState(() => boot(props));
-  const game = useHomestead(booted.state);
+  const game = useHomestead(booted.state, {
+    track: booted.track,
+    secondsSinceStart: () => secondsSinceSessionStart(booted.now()),
+  });
   const [receipt, setReceipt] = useState<WelcomeReceipt | null>(booted.receipt);
   const [localHour] = useState(readLocalHour);
+  const [analyticsOff, setAnalyticsOff] = useState(readAnalyticsOptOut);
+  const rush = isRushActive(game.state);
+  const rushWas = useRef(rush);
 
   useAutosave(booted.store, game.snapshot);
+
+  useEffect(() => startAnalytics({ document: booted.document }), [booted.document]);
+
+  useEffect(() => {
+    const event = leafRushEvent(rushWas.current, rush, pageVisible(booted.document));
+    rushWas.current = rush;
+    if (event !== undefined) booted.track(event);
+  }, [rush, booted]);
 
   useEffect(() => {
     let active = true;
@@ -129,12 +155,19 @@ export function App(props: AppProps) {
   return (
     <TrailMapScene
       model={game.scene}
-      rush={isRushActive(game.state)}
+      rush={rush}
       localHour={localHour}
       onBedSelect={game.selectBed}
       hud={
         <>
           <Hud state={game.state} shopOpen={game.shopOpen} onToggleShop={game.toggleShop} />
+          <AnalyticsSettings
+            optedOut={analyticsOff}
+            onOptOut={(optedOut) => {
+              setAnalyticsOptOut(optedOut);
+              setAnalyticsOff(optedOut);
+            }}
+          />
           {game.shopOpen ? <Shop state={game.state} onBuy={game.buy} onClose={game.closeShop} /> : null}
           <WelcomeBack
             receipt={receipt}

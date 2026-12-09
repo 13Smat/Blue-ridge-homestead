@@ -171,7 +171,7 @@ test("a long absence publishes one return and collect does not pay again", async
     if (opened === null) {
       throw new Error("expected a welcome receipt");
     }
-    const calls: Array<{ event: string; props: Record<string, number> }> = [];
+    const calls: Array<{ event: string; props: Record<string, string | number | boolean> }> = [];
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
@@ -181,7 +181,7 @@ test("a long absence publishes one return and collect does not pay again", async
           storage,
           now: () => at,
           track(event, props) {
-            calls.push({ event, props });
+            calls.push({ event, props: props ?? {} });
           },
         }),
       );
@@ -217,7 +217,7 @@ test("a long absence publishes one return and collect does not pay again", async
 
 test("showing a hidden tab publishes a new return and a second show does not", async () => {
   await withPausedFrames(async () => {
-    const calls: Array<{ event: string; props: Record<string, number> }> = [];
+    const calls: Array<{ event: string; props: Record<string, string | number | boolean> }> = [];
     let now = 20_000;
     const page = visibilityDocument();
     const host = document.createElement("div");
@@ -230,7 +230,7 @@ test("showing a hidden tab publishes a new return and a second show does not", a
           now: () => now,
           document: page,
           track(event, props) {
-            calls.push({ event, props });
+            calls.push({ event, props: props ?? {} });
           },
         }),
       );
