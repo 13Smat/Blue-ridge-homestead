@@ -1,0 +1,52 @@
+.settings {
+  --scene-width: 1600px;
+  position: absolute;
+  right: 16px;
+  top: 776px;
+  z-index: 9;
+  transform: scale(calc(var(--scene-width) / 100cqw));
+  transform-origin: top right;
+}
+
+.settings__open,
+.settings__switch {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.1;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+  cursor: pointer;
+}
+
+.settings__open:focus-visible,
+.settings__switch:focus-visible {
+  outline: 2px solid #2a1c12;
+  outline-offset: 2px;
+}
+
+.settings__panel {
+  position: absolute;
+  right: 0;
+  bottom: 52px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  padding: 8px 12px;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.25;
+  color: #2a1c12;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
+}
+
+.settings__notice {
+  margin: 0;
+}
