@@ -47,7 +47,8 @@ async function defaultPortalBoot(): Promise<PortalSession | undefined> {
 
 async function devReelStorage(): Promise<Pick<Storage, "getItem" | "setItem"> | undefined> {
   if (!import.meta.env.DEV) return undefined;
-  if (new URLSearchParams(window.location.search).get("reel") !== "1") return undefined;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("reel") !== "1" && !params.has("capture")) return undefined;
   const { memoryStorage } = await import("./ui/reel.ts");
   return memoryStorage();
 }

@@ -54,6 +54,13 @@ function readLocalHour(): number {
   return new Date().getHours();
 }
 
+function readCaptureHour(): number {
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    if (new URLSearchParams(window.location.search).has("capture")) return 14;
+  }
+  return readLocalHour();
+}
+
 function pageVisible(page: VisibilityDocument | undefined): boolean {
   const target = page ?? (typeof document === "undefined" ? undefined : document);
   if (target === undefined) return false;
@@ -110,7 +117,7 @@ export function App(props: AppProps) {
     secondsSinceStart: () => secondsSinceSessionStart(booted.now()),
   });
   const [receipt, setReceipt] = useState<WelcomeReceipt | null>(booted.receipt);
-  const [localHour] = useState(readLocalHour);
+  const [localHour] = useState(readCaptureHour);
   const [analyticsOff, setAnalyticsOff] = useState(readAnalyticsOptOut);
   const rush = isRushActive(game.state);
   const rushWas = useRef(rush);
@@ -127,6 +134,22 @@ export function App(props: AppProps) {
     });
     return () => {
       cancel = true;
+      stop();
+    };
+  }, [game.replaceState]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    if (!new URLSearchParams(window.location.search).has("capture")) return;
+    document.documentElement.dataset.brhCapture = "1";
+    let stop = () => {};
+    let cancel = false;
+    void import("./storeCapture.ts").then((capture) => {
+      if (!cancel) stop = capture.installStoreCapture(game.replaceState);
+    });
+    return () => {
+      cancel = true;
+      delete document.documentElement.dataset.brhCapture;
       stop();
     };
   }, [game.replaceState]);
