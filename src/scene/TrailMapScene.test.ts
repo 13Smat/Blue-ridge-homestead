@@ -162,6 +162,24 @@ test("an empty farm still shows the coop and the stand", () => {
   expect(markup).toContain("Stand");
 });
 
+test("narrow portrait lays the hud under the map band", () => {
+  const css = readFileSync(join(sceneDir, "trail-map.css"), "utf8");
+  const at = css.search(/@media\s*\(\s*orientation:\s*portrait\s*\)\s*and\s*\(\s*max-width:\s*\d+px\s*\)/);
+  expect(at).toBeGreaterThanOrEqual(0);
+  const width = Number(css.slice(at).match(/max-width:\s*(\d+)px/)?.[1]);
+  expect(width).toBeGreaterThanOrEqual(430);
+  const next = css.indexOf("@media", at + 1);
+  const block = css.slice(at, next === -1 ? undefined : next);
+  expect(block).toContain("--map-band: calc(100cqw * 9 / 16)");
+  expect(block).toContain("height: var(--map-band)");
+  expect(block).toContain(".trail-map__frame::before");
+  expect(block).toContain(".trail-map__frame .hud");
+  expect(block).toContain("position: static");
+  expect(block).not.toContain("bottom: 8px");
+  expect(block).toContain("min-height: 44px");
+  expect(block).toContain(".trail-map__frame .egg-hunt");
+});
+
 test("map chrome does not counter-scale over the scene", () => {
   const uiDir = fileURLToPath(new URL("../ui/", import.meta.url));
   for (const name of ["hud.css", "settings.css", "welcome.css"]) {
