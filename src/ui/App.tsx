@@ -55,7 +55,7 @@ function readLocalHour(): number {
 function pageVisible(page: VisibilityDocument | undefined): boolean {
   const target = page ?? (typeof document === "undefined" ? undefined : document);
   if (target === undefined) return false;
-  return target.visibilityState !== "hidden";
+  return target.visibilityState === "visible";
 }
 
 function browserStorage(): StorageLike | undefined {
@@ -114,7 +114,10 @@ export function App(props: AppProps) {
 
   useAutosave(booted.store, game.snapshot);
 
-  useEffect(() => startAnalytics({ document: booted.document }), [booted.document]);
+  useEffect(
+    () => startAnalytics({ document: booted.document, now: booted.now }),
+    [booted.document, booted.now],
+  );
 
   useEffect(() => {
     const event = leafRushEvent(rushWas.current, rush, pageVisible(booted.document));
