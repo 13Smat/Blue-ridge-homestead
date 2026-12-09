@@ -1,9 +1,10 @@
 import { advance } from "./advance.ts";
-import { beds, costCents, eggs, upgrades } from "./content.ts";
-import { openEggHunt, tapEgg, tickEggHunt } from "./eggHunt.ts";
+import { beds, costCents, eggs, standRush, upgrades } from "./content.ts";
+import { openMiniGame, serveCustomer, tapEgg, tickMiniGames } from "./miniGames.ts";
 import { computeOffline } from "./offline.ts";
+import { currentRushCustomer, fullClearCents } from "./standRush.ts";
 import { initialState } from "./state.ts";
-import type { GameState, UpgradeId } from "./types.ts";
+import type { GameState, MiniGameId, UpgradeId } from "./types.ts";
 import { bestUnlockedCrop, buy, setBedCrop } from "./upgrades.ts";
 
 const order = [
@@ -70,6 +71,8 @@ export type SessionResult = {
   readonly laidEggs: number;
   readonly huntsOffered: number;
   readonly huntsTapped: number;
+  readonly rushCents: number;
+  readonly offers: readonly MiniGameId[];
   readonly windows: number;
   readonly affordableWindows: number;
 };
@@ -119,6 +122,8 @@ export function runGreedy(seconds: number): SessionResult {
     laidEggs: 0,
     huntsOffered: 0,
     huntsTapped: 0,
+    rushCents: 0,
+    offers: [],
     windows: 0,
     affordableWindows: 0,
   };
@@ -138,6 +143,8 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
   let laidEggs = 0;
   let huntsOffered = 0;
   let huntsTapped = 0;
+  let rushCents = 0;
+  const offers: MiniGameId[] = [];
   let windows = 0;
   let affordableWindows = 0;
   for (let sec = 0; sec < seconds; sec += 1) {
@@ -146,12 +153,13 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
     const ready = noteReady(state, hunts, seen);
     state = ready.state;
     if (ready.offered) huntsOffered += 1;
+    if (ready.game !== undefined) offers.push(ready.game);
     if (ready.tapped) huntsTapped += 1;
-    if (ready.tapping) state = tapVisible(state);
-    const beforeEggs = state.eggs;
-    const ticked = tickEggHunt(state, 1000);
+    if (ready.tapping) state = playActive(state);
+    const ticked = tickMiniGames(state, 1000);
     state = ticked.state;
-    if (ticked.event?.kind === "ended") huntEggs += state.eggs - beforeEggs;
+    if (ticked.event?.kind === "ended" && ticked.event.game === "egg_hunt") huntEggs += ticked.event.reward;
+    if (ticked.event?.kind === "ended" && ticked.event.game === "stand_rush") rushCents += ticked.event.reward;
     if (sec + 1 !== nextBuy) continue;
     windows += 1;
     if (order.some((id) => buy(state, id).ok)) affordableWindows += 1;
@@ -169,9 +177,30 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
     laidEggs,
     huntsOffered,
     huntsTapped,
+    rushCents,
+    offers,
     windows,
     affordableWindows,
   };
+}
+
+export function miniGameBalanceLines(seconds = 30 * 60): readonly string[] {
+  const quiet = runCasual(seconds, "none");
+  const every = runCasual(seconds, "all");
+  const ratio = quiet.state.moneyCents === 0 ? 0 : every.state.moneyCents / quiet.state.moneyCents;
+  const eggHunts = every.offers.filter((game) => game === "egg_hunt").length;
+  const standRushes = every.offers.filter((game) => game === "stand_rush").length;
+  return [
+    `quietMoneyCents\t${quiet.state.moneyCents}`,
+    `eagerMoneyCents\t${every.state.moneyCents}`,
+    `eagerToQuiet\t${ratio.toFixed(3)}`,
+    `offers\t${every.offers.length}`,
+    `eggHunts\t${eggHunts}`,
+    `standRushes\t${standRushes}`,
+    `rushCents\t${every.rushCents}`,
+    `rewardMs\t${standRush.rewardMs}`,
+    `startingFullClearCents\t${fullClearCents(initialState())}`,
+  ];
 }
 
 export function matchDesign(purchases: readonly SessionPurchase[]): readonly TimelineHit[] {
@@ -287,31 +316,44 @@ function noteReady(
   state: GameState,
   hunts: HuntPlay,
   seen: Set<number>,
-): { state: GameState; offered: boolean; tapped: boolean; tapping: boolean } {
-  const hunt = state.eggHunt;
-  if (hunt.phase === "hunting") {
-    return { state, offered: false, tapped: false, tapping: wantsTap(hunt.seed, hunts) };
+): { state: GameState; offered: boolean; tapped: boolean; tapping: boolean; game: MiniGameId | undefined } {
+  const offer = state.miniGames.offer;
+  if (offer.phase === "hunting" || offer.phase === "rushing") {
+    return { state, offered: false, tapped: false, tapping: wantsTap(offer.seed, hunts), game: undefined };
   }
-  if (hunt.phase !== "ready") {
-    return { state, offered: false, tapped: false, tapping: false };
+  if (offer.phase !== "ready") {
+    return { state, offered: false, tapped: false, tapping: false, game: undefined };
   }
-  if (seen.has(hunt.seed)) {
-    return { state, offered: false, tapped: false, tapping: false };
+  if (seen.has(offer.id)) {
+    return { state, offered: false, tapped: false, tapping: false, game: undefined };
   }
-  seen.add(hunt.seed);
+  seen.add(offer.id);
   if (hunts === "none") {
-    return { state, offered: true, tapped: false, tapping: false };
+    return { state, offered: true, tapped: false, tapping: false, game: offer.game };
   }
-  const tapping = wantsTap(hunt.seed, hunts);
-  return { state: openEggHunt(state).state, offered: true, tapped: tapping, tapping };
+  const tapping = wantsTap(offer.seed, hunts);
+  return { state: openMiniGame(state).state, offered: true, tapped: tapping, tapping, game: offer.game };
 }
 
-function tapVisible(state: GameState): GameState {
-  const hunt = state.eggHunt;
-  if (hunt.phase !== "hunting") return state;
+function playActive(state: GameState): GameState {
+  const offer = state.miniGames.offer;
+  if (offer.phase === "hunting") {
+    let next = state;
+    for (const spot of offer.spots) {
+      if (spot.appearMs <= offer.elapsedMs) next = tapEgg(next, spot.id);
+    }
+    return next;
+  }
+  if (offer.phase !== "rushing") return state;
   let next = state;
-  for (const spot of hunt.spots) {
-    if (spot.appearMs <= hunt.elapsedMs) next = tapEgg(next, spot.id);
+  for (let guard = 0; guard < standRush.customerCount; guard += 1) {
+    const live = next.miniGames.offer;
+    if (live.phase !== "rushing") return next;
+    const current = currentRushCustomer(live);
+    if (current === undefined) return next;
+    const served = serveCustomer(next, current.want);
+    if (served === next) return next;
+    next = served;
   }
   return next;
 }

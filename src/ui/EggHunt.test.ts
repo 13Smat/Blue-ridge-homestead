@@ -4,10 +4,10 @@ import { StrictMode, act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { SAVE_KEY, localStorageSaveStore } from "../platform/index.ts";
-import { initialState, openEggHunt, serializeSave, tickEggHunt } from "../sim/index.ts";
+import { initialState, openMiniGame, serializeSave, tickMiniGames } from "../sim/index.ts";
 import { App } from "./App.tsx";
 import { useHomestead } from "./useHomestead.ts";
-import type { HuntNotice } from "./useHomestead.ts";
+import type { MiniGameNotice } from "./useHomestead.ts";
 
 type TrackCall = {
   event: string;
@@ -68,7 +68,7 @@ function requireButton(host: HTMLElement, selector: string): HTMLButtonElement {
 
 test("a clutch can be opened, tapped, and collected", async () => {
   const storage = memory();
-  const ready = tickEggHunt(initialState(), 396_209).state;
+  const ready = tickMiniGames(initialState(), 396_209).state;
   localStorageSaveStore(storage, SAVE_KEY).save(serializeSave({ state: ready, lastSeenAt: 1_000 }));
   const calls: TrackCall[] = [];
   const frames = installFrames();
@@ -98,7 +98,7 @@ test("a clutch can be opened, tapped, and collected", async () => {
   await act(async () => {
     prompt.click();
   });
-  expect(calls).toEqual([{ event: "brh_minigame_start", props: {} }]);
+  expect(calls).toEqual([{ event: "brh_minigame_start", props: { game: "egg_hunt" } }]);
   const egg = requireButton(host, "[data-egg-hunt=egg][data-spot='0']");
   expect(egg.style.minWidth).toBe("48px");
   expect(egg.style.minHeight).toBe("48px");
@@ -113,8 +113,8 @@ test("a clutch can be opened, tapped, and collected", async () => {
   expect(result?.textContent).toContain("The hens saved 5 eggs for you.");
   expect(result?.getAttribute("data-reward")).toBe("5");
   expect(calls).toEqual([
-    { event: "brh_minigame_start", props: {} },
-    { event: "brh_minigame_end", props: { eggs: 1, golden: 0, reward: 5 } },
+    { event: "brh_minigame_start", props: { game: "egg_hunt" } },
+    { event: "brh_minigame_end", props: { game: "egg_hunt", eggs: 1, golden: 0, reward: 5 } },
   ]);
   expect(host.querySelector("[data-hud=eggs]")?.textContent).toBe("Eggs 5");
   const dismiss = requireButton(host, "[data-egg-hunt=dismiss]");
@@ -132,8 +132,8 @@ test("a clutch can be opened, tapped, and collected", async () => {
 });
 
 test("a tick after the hunt ends still reports the clutch once", async () => {
-  const hunting = openEggHunt(tickEggHunt(initialState(), 396_209).state).state;
-  const ends: HuntNotice[] = [];
+  const hunting = openMiniGame(tickMiniGames(initialState(), 396_209).state).state;
+  const ends: MiniGameNotice[] = [];
   const frames = installFrames();
   const host = document.createElement("div");
   document.body.append(host);
@@ -141,7 +141,7 @@ test("a tick after the hunt ends still reports the clutch once", async () => {
 
   function Probe() {
     const game = useHomestead(hunting, {
-      onHuntEnd(event) {
+      onMiniGameEnd(event) {
         ends.push(event);
       },
     });
@@ -158,7 +158,7 @@ test("a tick after the hunt ends still reports the clutch once", async () => {
   });
 
   expect(host.querySelector("[data-eggs]")?.getAttribute("data-eggs")).toBe("5");
-  expect(ends).toEqual([{ kind: "ended", id: 1, eggs: 0, golden: 0, reward: 5 }]);
+  expect(ends).toEqual([{ game: "egg_hunt", eggs: 0, golden: 0, reward: 5 }]);
 
   await act(async () => {
     root.unmount();
@@ -169,7 +169,7 @@ test("a tick after the hunt ends still reports the clutch once", async () => {
 
 test("strict mode tracks the hunt start and end once", async () => {
   const storage = memory();
-  const ready = tickEggHunt(initialState(), 396_209).state;
+  const ready = tickMiniGames(initialState(), 396_209).state;
   localStorageSaveStore(storage, SAVE_KEY).save(serializeSave({ state: ready, lastSeenAt: 1_000 }));
   const calls: TrackCall[] = [];
   const frames = installFrames();
@@ -199,10 +199,10 @@ test("strict mode tracks the hunt start and end once", async () => {
   await frames.step(21_000);
 
   expect(calls.filter((call) => call.event === "brh_minigame_start")).toEqual([
-    { event: "brh_minigame_start", props: {} },
+    { event: "brh_minigame_start", props: { game: "egg_hunt" } },
   ]);
   expect(calls.filter((call) => call.event === "brh_minigame_end")).toEqual([
-    { event: "brh_minigame_end", props: { eggs: 0, golden: 0, reward: 5 } },
+    { event: "brh_minigame_end", props: { game: "egg_hunt", eggs: 0, golden: 0, reward: 5 } },
   ]);
 
   await act(async () => {
@@ -214,7 +214,7 @@ test("strict mode tracks the hunt start and end once", async () => {
 
 test("a hidden tab pauses the egg hunt", async () => {
   const storage = memory();
-  const ready = tickEggHunt(initialState(), 396_209).state;
+  const ready = tickMiniGames(initialState(), 396_209).state;
   localStorageSaveStore(storage, SAVE_KEY).save(serializeSave({ state: ready, lastSeenAt: 1_000 }));
   const frames = installFrames();
   let visibility: DocumentVisibilityState = "visible";

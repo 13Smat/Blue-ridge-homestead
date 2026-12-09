@@ -13,10 +13,11 @@ import {
 } from "../platform/index.ts";
 import type { SaveStore } from "../platform/index.ts";
 import { TrailMapScene } from "../scene/index.ts";
-import { isRushActive } from "../sim/index.ts";
+import { isRushActive, unlockedGoods } from "../sim/index.ts";
 import type { GameState } from "../sim/index.ts";
 import { AnalyticsSettings } from "./AnalyticsSettings.tsx";
 import { EggHunt } from "./EggHunt.tsx";
+import { StandRush } from "./StandRush.tsx";
 import { Hud } from "./Hud.tsx";
 import { leafRushEvent } from "./rushWatch.ts";
 import { Shop } from "./Shop.tsx";
@@ -176,13 +177,23 @@ export function App(props: AppProps) {
       localHour={localHour}
       onBedSelect={game.selectBed}
       overlay={
-        <EggHunt
-          hunt={game.state.eggHunt}
-          notice={game.huntNotice}
-          onOpen={game.openHunt}
-          onTap={game.tapEgg}
-          onDismiss={game.dismissHuntNotice}
-        />
+        <>
+          <EggHunt
+            offer={game.state.miniGames.offer}
+            notice={game.notice}
+            onOpen={game.openOffer}
+            onTap={game.tapEgg}
+            onDismiss={game.dismissNotice}
+          />
+          <StandRush
+            offer={game.state.miniGames.offer}
+            goods={unlockedGoods(game.state)}
+            notice={game.notice}
+            onOpen={game.openOffer}
+            onServe={game.serve}
+            onDismiss={game.dismissNotice}
+          />
+        </>
       }
       hud={
         <>
