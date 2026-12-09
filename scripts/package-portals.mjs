@@ -71,6 +71,21 @@ for (const portal of portals) {
   if (listed.length > maxFiles) {
     fail(`${portal}.zip has ${listed.length} entries, above the ${maxFiles} file limit`);
   }
+  const icons = ["favicon.svg", "favicon-32.png", "apple-touch-icon.png"];
+  for (const name of icons) {
+    if (!listedFiles.includes(name)) {
+      fail(`${portal}.zip is missing ${name}`);
+    }
+  }
+  const indexHtml = readFileSync(join(outDir, "index.html"), "utf8");
+  for (const name of icons) {
+    if (!indexHtml.includes(name)) {
+      fail(`${portal} build index.html does not reference ${name}`);
+    }
+    if (indexHtml.includes(`"/${name}"`) || indexHtml.includes(`'/${name}'`)) {
+      fail(`${portal} build index.html references /${name}`);
+    }
+  }
 
   const zipBytes = statSync(zipPath).size;
   console.log(`${portal}.zip ${zipBytes} bytes, ${listed.length} files, uncompressed ${uncompressed} bytes`);
