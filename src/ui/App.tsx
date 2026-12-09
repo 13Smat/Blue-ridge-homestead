@@ -116,6 +116,20 @@ export function App(props: AppProps) {
 
   useAutosave(booted.store, game.snapshot);
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    if (new URLSearchParams(window.location.search).get("reel") !== "1") return;
+    let stop = () => {};
+    let cancel = false;
+    void import("./reel.ts").then((reel) => {
+      if (!cancel) stop = reel.playReel(game.replaceState);
+    });
+    return () => {
+      cancel = true;
+      stop();
+    };
+  }, [game.replaceState]);
+
   useEffect(() => startAnalytics({ document: booted.document }), [booted.document]);
 
   useEffect(() => {
