@@ -25,8 +25,14 @@ export type EggHunt =
     };
 
 export type HuntEvent =
-  | { readonly kind: "started" }
-  | { readonly kind: "ended"; readonly eggs: number; readonly golden: number; readonly reward: number };
+  | { readonly kind: "started"; readonly id: number }
+  | {
+      readonly kind: "ended";
+      readonly id: number;
+      readonly eggs: number;
+      readonly golden: number;
+      readonly reward: number;
+    };
 
 export type GameState = {
   moneyCents: number;

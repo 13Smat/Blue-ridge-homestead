@@ -54,7 +54,7 @@ export function openEggHunt(state: GameState): { state: GameState; event: HuntEv
         tapped: [],
       },
     },
-    event: { kind: "started" },
+    event: { kind: "started", id: hunt.seed },
   };
 }
 
@@ -111,7 +111,7 @@ function finishHunt(state: GameState, hunt: Extract<EggHunt, { phase: "hunting" 
       eggs: state.eggs + reward,
       eggHunt: { phase: "charging", elapsedMs: 0, gapMs: gapForSeed(seed), seed },
     },
-    event: { kind: "ended", eggs: eggsCollected, golden, reward },
+    event: { kind: "ended", id: hunt.seed, eggs: eggsCollected, golden, reward },
   };
 }
 

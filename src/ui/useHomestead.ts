@@ -43,6 +43,7 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   const stateRef = useRef(state);
   const optionsRef = useRef(options);
   const pending = useRef<HuntEvent[]>([]);
+  const reported = useRef(new Set<string>());
   const snapshot = useCallback(() => createSnapshot(stateRef)(), []);
   const getState = useCallback(() => stateRef.current, []);
   const replaceState = useCallback((next: GameState) => {
@@ -60,6 +61,11 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
     const trackEvent = optionsRef.current?.track;
     const onHuntEnd = optionsRef.current?.onHuntEnd;
     for (const event of events) {
+      const key = `${event.kind}:${event.id}`;
+      if (reported.current.has(key)) {
+        continue;
+      }
+      reported.current.add(key);
       if (event.kind === "started") {
         trackEvent?.("brh_minigame_start", {});
         continue;

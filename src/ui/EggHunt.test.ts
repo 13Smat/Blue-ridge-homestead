@@ -158,7 +158,7 @@ test("a tick after the hunt ends still reports the clutch once", async () => {
   });
 
   expect(host.querySelector("[data-eggs]")?.getAttribute("data-eggs")).toBe("5");
-  expect(ends).toEqual([{ kind: "ended", eggs: 0, golden: 0, reward: 5 }]);
+  expect(ends).toEqual([{ kind: "ended", id: 1, eggs: 0, golden: 0, reward: 5 }]);
 
   await act(async () => {
     root.unmount();

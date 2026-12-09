@@ -11,7 +11,7 @@ test("seed 1 waits 396209 ms and lays the pinned clutch", () => {
   expect(state.eggHunt).toEqual({ phase: "charging", elapsedMs: 0, gapMs: 396_209, seed: 1 });
   expect(gapForSeed(1)).toBe(396_209);
   const opened = openEggHunt(readyHunt());
-  expect(opened.event).toEqual({ kind: "started" });
+  expect(opened.event).toEqual({ kind: "started", id: 1 });
   if (opened.state.eggHunt.phase !== "hunting") {
     throw new Error("expected a hunt");
   }
@@ -35,7 +35,7 @@ test("the clutch prompt waits until it is opened", () => {
   expect(ready.state.eggHunt).toEqual({ phase: "ready", seed: 1 });
   expect(tickEggHunt(ready.state, 50_000).state).toBe(ready.state);
   const opened = openEggHunt(ready.state);
-  expect(opened.event).toEqual({ kind: "started" });
+  expect(opened.event).toEqual({ kind: "started", id: 1 });
   expect(openEggHunt(opened.state)).toEqual({ state: opened.state, event: null });
   expect(openEggHunt(state)).toEqual({ state, event: null });
 });
@@ -63,7 +63,7 @@ test("finishing the hunt pays the clutch once, with one extra egg for the golden
   const shown = tickEggHunt(withPlain, 11_200).state;
   const withGolden = tapEgg(shown, 4);
   const ended = tickEggHunt(withGolden, 8_800);
-  expect(ended.event).toEqual({ kind: "ended", eggs: 1, golden: 1, reward: 6 });
+  expect(ended.event).toEqual({ kind: "ended", id: 1, eggs: 1, golden: 1, reward: 6 });
   expect(ended.state.eggs).toBe(6);
   expect(ended.state.eggHunt).toEqual({ phase: "charging", elapsedMs: 0, gapMs: 312_418, seed: 2 });
   expect(tickEggHunt(ended.state, 1_000).state.eggs).toBe(6);
@@ -72,7 +72,7 @@ test("finishing the hunt pays the clutch once, with one extra egg for the golden
 test("an untouched hunt still pays the starting clutch", () => {
   const opened = openEggHunt(readyHunt()).state;
   const ended = tickEggHunt(opened, 20_000);
-  expect(ended.event).toEqual({ kind: "ended", eggs: 0, golden: 0, reward: 5 });
+  expect(ended.event).toEqual({ kind: "ended", id: 1, eggs: 0, golden: 0, reward: 5 });
   expect(ended.state.eggs).toBe(5);
 });
 
