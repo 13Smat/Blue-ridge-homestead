@@ -319,7 +319,7 @@ function noteReady(
 ): { state: GameState; offered: boolean; tapped: boolean; tapping: boolean; game: MiniGameId | undefined } {
   const offer = state.miniGames.offer;
   if (offer.phase === "hunting" || offer.phase === "rushing") {
-    return { state, offered: false, tapped: false, tapping: wantsTap(offer.id, hunts), game: undefined };
+    return { state, offered: false, tapped: false, tapping: wantsTap(offer.seed, hunts), game: undefined };
   }
   if (offer.phase !== "ready") {
     return { state, offered: false, tapped: false, tapping: false, game: undefined };
@@ -331,7 +331,7 @@ function noteReady(
   if (hunts === "none") {
     return { state, offered: true, tapped: false, tapping: false, game: offer.game };
   }
-  const tapping = wantsTap(offer.id, hunts);
+  const tapping = wantsTap(offer.seed, hunts);
   return { state: openMiniGame(state).state, offered: true, tapped: tapping, tapping, game: offer.game };
 }
 

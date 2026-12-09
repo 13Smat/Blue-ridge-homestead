@@ -77,6 +77,8 @@ test("a casual player can buy on most looks and the egg hunt stays a bonus", () 
   expect(quietCorn).toEqual(expect.any(Number));
   expect(halfCorn).toBeGreaterThanOrEqual(Math.floor((quietCorn ?? 0) * 0.85));
   expect(every.huntEggs).toBeGreaterThan(half.huntEggs);
+  expect(half.rushCents).toBeGreaterThan(0);
+  expect(half.rushCents).toBeLessThan(every.rushCents);
   expect(every.huntEggs).toBeLessThan(every.laidEggs);
   expect(every.state.moneyCents).toBeLessThan(quiet.state.moneyCents * 2);
   expect(every.offers[0]).toBe("egg_hunt");
@@ -87,14 +89,14 @@ test("a casual player can buy on most looks and the egg hunt stays a bonus", () 
   expect(every.rushCents).toBeGreaterThan(0);
   expect(miniGameBalanceLines()).toEqual([
     "quietMoneyCents\t23677",
-    "eagerMoneyCents\t47269",
+    "eagerMoneyCents\t47267",
     "eagerToQuiet\t1.996",
     "offers\t4",
     "eggHunts\t2",
     "standRushes\t2",
-    "rushCents\t15242",
-    "rewardMs\t137000",
-    "startingFullClearCents\t2740",
+    "rushCents\t15240",
+    "rewardMs\t64500",
+    "startingFullClearCents\t1290",
   ]);
 });
 

@@ -65,7 +65,7 @@ export const standRush = {
   durationMs: 20_000,
   customerCount: 5,
   arriveEveryMs: 3_500,
-  rewardMs: 137_000,
+  rewardMs: 64_500,
   minRewardCents: 100,
 } as const;
 

@@ -105,7 +105,7 @@ test("a customer can be served from a crate and paid", async () => {
   const crate = requireButton(host, "[data-stand-rush=crate][data-good=beans]");
   expect(crate.style.minWidth).toBe("48px");
   expect(crate.style.minHeight).toBe("48px");
-  expect(host.querySelector("[data-stand-rush=bubble]")?.textContent).toContain("beans");
+  expect(host.querySelector("[data-stand-rush=bubble]")?.textContent).toContain("Beans");
   expect(host.querySelector("[data-stand-rush=crate][data-good=corn]")).toBeNull();
   await act(async () => {
     crate.click();
@@ -114,12 +114,12 @@ test("a customer can be served from a crate and paid", async () => {
   await frames.step(1_000);
   await frames.step(21_000);
   const result = host.querySelector("[data-stand-rush=result]");
-  expect(result?.textContent).toContain("The stand took in $5.48 from 1 car.");
-  expect(result?.getAttribute("data-reward")).toBe("548");
-  expect(host.querySelector("[data-hud=money]")?.textContent).toBe("$5.48");
+  expect(result?.textContent).toContain("The stand took in $2.58.");
+  expect(result?.getAttribute("data-reward")).toBe("258");
+  expect(host.querySelector("[data-hud=money]")?.textContent).toBe("$2.58");
   expect(calls).toEqual([
     { event: "brh_minigame_start", props: { game: "stand_rush" } },
-    { event: "brh_minigame_end", props: { game: "stand_rush", served: 1, streak: 1, reward: 548 } },
+    { event: "brh_minigame_end", props: { game: "stand_rush", served: 1, streak: 1, reward: 258 } },
   ]);
 
   await act(async () => {

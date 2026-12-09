@@ -52,12 +52,12 @@ test("a wrong crate sends that car off and a matching crate pays", () => {
   expect(rushOf(served).served).toEqual([1]);
   expect(rushOf(served).streak).toBe(1);
   const ended = tickMiniGames(served, 20_000);
-  expect(ended.event).toEqual({ kind: "ended", id: 2, game: "stand_rush", served: 1, streak: 1, reward: 548 });
-  expect(ended.state.moneyCents).toBe(548);
+  expect(ended.event).toEqual({ kind: "ended", id: 2, game: "stand_rush", served: 1, streak: 1, reward: 258 });
+  expect(ended.state.moneyCents).toBe(258);
   expect(ended.state.miniGames.offer).toMatchObject({ phase: "charging", next: "egg_hunt" });
 });
 
-test("a perfect rush pays two and a half minutes of stand income plus a small streak bonus", () => {
+test("a perfect rush pays 64.5 seconds of stand income plus a small streak bonus", () => {
   let state = openMiniGame(readyRush()).state;
   for (let i = 0; i < standRush.customerCount; i += 1) {
     const want = rushOf(state).customers[i]?.want;
@@ -70,8 +70,8 @@ test("a perfect rush pays two and a half minutes of stand income plus a small st
     }
   }
   const ended = tickMiniGames(state, standRush.durationMs);
-  expect(ended.event).toEqual({ kind: "ended", id: 2, game: "stand_rush", served: 5, streak: 5, reward: 3_014 });
-  expect(ended.state.moneyCents).toBe(3_014);
+  expect(ended.event).toEqual({ kind: "ended", id: 2, game: "stand_rush", served: 5, streak: 5, reward: 1_419 });
+  expect(ended.state.moneyCents).toBe(1_419);
 });
 
 test("an ignored rush pays nothing and still hands the clock back", () => {
