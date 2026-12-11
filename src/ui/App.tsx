@@ -13,9 +13,10 @@ import {
 } from "../platform/index.ts";
 import type { SaveStore } from "../platform/index.ts";
 import { TrailMapScene } from "../scene/index.ts";
-import { isRushActive, unlockedGoods } from "../sim/index.ts";
+import { activeChore, isRushActive, unlockedGoods } from "../sim/index.ts";
 import type { GameState } from "../sim/index.ts";
 import { AnalyticsSettings } from "./AnalyticsSettings.tsx";
+import { Chores } from "./Chores.tsx";
 import { EggHunt } from "./EggHunt.tsx";
 import { StandRush } from "./StandRush.tsx";
 import { Hud } from "./Hud.tsx";
@@ -193,14 +194,18 @@ export function App(props: AppProps) {
     document: booted.document,
   });
 
+  const attention = activeChore(game.state.chores.offer);
   return (
     <TrailMapScene
       model={game.scene}
       rush={rush}
+      ripe={attention === "harvest"}
+      hungry={attention === "feed"}
       localHour={localHour}
-      onBedSelect={game.selectBed}
+      onBedSelect={attention === "harvest" ? undefined : game.selectBed}
       overlay={
         <>
+          <Chores offer={game.state.chores.offer} onPick={game.pick} onFeed={game.feed} onGather={game.gather} />
           <EggHunt
             offer={game.state.miniGames.offer}
             notice={game.notice}

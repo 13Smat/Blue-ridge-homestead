@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advance, initialState, openMiniGame, serveCustomer, tapEgg as collectEgg, tickMiniGames } from "../sim/index.ts";
-import type { GameState, MiniGameEvent, StandGood, UpgradeId } from "../sim/index.ts";
+import {
+  advance,
+  feedHens,
+  gatherEgg,
+  initialState,
+  openMiniGame,
+  pickPlant,
+  serveCustomer,
+  tapEgg as collectEgg,
+  tickPlay,
+} from "../sim/index.ts";
+import type { ChoreEvent, GameState, MiniGameEvent, StandGood, UpgradeId } from "../sim/index.ts";
 import { sceneModelFromState, selectBed as plantNextCrop } from "./present.ts";
 import { settlePurchase } from "./purchases.ts";
 import { createSnapshot } from "./snapshot.ts";
@@ -35,6 +45,9 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   readonly tapEgg: (spotId: number) => void;
   readonly serve: (good: StandGood) => void;
   readonly dismissNotice: () => void;
+  readonly pick: (plantId: number) => void;
+  readonly feed: () => void;
+  readonly gather: (eggId: number) => void;
 } {
   const [state, setState] = useState(() => starting ?? initialState());
   const [shopOpen, setShopOpen] = useState(false);
@@ -42,6 +55,7 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   const stateRef = useRef(state);
   const optionsRef = useRef(options);
   const pending = useRef<MiniGameEvent[]>([]);
+  const chorePending = useRef<ChoreEvent[]>([]);
   const reported = useRef(new Set<string>());
   const snapshot = useCallback(() => createSnapshot(stateRef)(), []);
   const getState = useCallback(() => stateRef.current, []);
@@ -57,8 +71,17 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
 
   useEffect(() => {
     const events = pending.current.splice(0);
+    const choreEvents = chorePending.current.splice(0);
     const trackEvent = optionsRef.current?.track;
     const onMiniGameEnd = optionsRef.current?.onMiniGameEnd;
+    for (const event of choreEvents) {
+      const key = `chore:${event.kind}:${event.id}`;
+      if (reported.current.has(key)) {
+        continue;
+      }
+      reported.current.add(key);
+      trackEvent?.(choreEventName(event.kind), { chore: event.chore, reward: event.reward });
+    }
     for (const event of events) {
       const key = `${event.kind}:${event.id}`;
       if (reported.current.has(key)) {
@@ -91,11 +114,14 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
   useGameLoop((seconds) => {
     const elapsedMs = Math.round(seconds * 1000);
     setState((current) => {
-      const ticked = tickMiniGames(advance(current, seconds), elapsedMs);
-      if (ticked.event !== null) {
-        pending.current.push(ticked.event);
+      const played = tickPlay(advance(current, seconds), elapsedMs);
+      if (played.mini !== null) {
+        pending.current.push(played.mini);
       }
-      return ticked.state;
+      if (played.chore !== null) {
+        chorePending.current.push(played.chore);
+      }
+      return played.state;
     });
   });
 
@@ -151,5 +177,45 @@ export function useHomestead(starting?: GameState, options?: HomesteadOptions): 
     dismissNotice() {
       setNotice(null);
     },
+    pick(plantId: number) {
+      setState((current) => {
+        const picked = pickPlant(current, plantId);
+        for (const event of picked.events) {
+          chorePending.current.push(event);
+        }
+        return picked.state;
+      });
+    },
+    feed() {
+      setState((current) => {
+        const fed = feedHens(current);
+        for (const event of fed.events) {
+          chorePending.current.push(event);
+        }
+        return fed.state;
+      });
+    },
+    gather(eggId: number) {
+      setState((current) => {
+        const gathered = gatherEgg(current, eggId);
+        for (const event of gathered.events) {
+          chorePending.current.push(event);
+        }
+        return gathered.state;
+      });
+    },
   };
+}
+
+function choreEventName(kind: ChoreEvent["kind"]): string {
+  if (kind === "offered") {
+    return "chore_offered";
+  }
+  if (kind === "started") {
+    return "chore_started";
+  }
+  if (kind === "completed") {
+    return "chore_completed";
+  }
+  return "chore_expired";
 }

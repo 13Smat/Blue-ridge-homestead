@@ -319,6 +319,55 @@
   }
 }
 
+.trail-map__bed--ripe {
+  animation: bed-ripe 0.9s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px #e2b437);
+}
+
+@keyframes bed-ripe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.trail-map__hen--hungry {
+  animation: hen-peck 0.55s ease-in-out infinite;
+  transform-origin: 22px 36px;
+}
+
+@keyframes hen-peck {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  45% {
+    transform: rotate(-12deg);
+  }
+
+  70% {
+    transform: rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-map__bed--ripe,
+  .trail-map__hen--hungry {
+    animation: none;
+  }
+
+  .trail-map__bed--ripe,
+  .trail-map__hen--hungry {
+    outline: 3px solid #e2b437;
+    outline-offset: 3px;
+  }
+}
+
 @media (orientation: portrait) and (max-width: 720px) {
   .trail-map__frame {
     --map-band: calc(100cqw * 9 / 16);
@@ -367,7 +416,8 @@
   }
 
   .trail-map__frame .egg-hunt,
-  .trail-map__frame .stand-rush {
+  .trail-map__frame .stand-rush,
+  .trail-map__frame .chore {
     inset: auto;
     top: 0;
     left: 0;
