@@ -1,3 +1,4 @@
+import { initialChores } from "./chores.ts";
 import { start } from "./content.ts";
 import { initialMiniGames } from "./miniGames.ts";
 import type { GameState } from "./types.ts";
@@ -14,6 +15,7 @@ export function initialState(): GameState {
     stepRemainderMs: 0,
     seasonClock: 0,
     miniGames: initialMiniGames(),
+    chores: initialChores(),
     upgrades: {
       bed: 0,
       traffic: 0,

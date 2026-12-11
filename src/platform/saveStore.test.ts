@@ -237,7 +237,7 @@ test("a throw from both stores leaves load empty and save quiet", () => {
   }).not.toThrow();
 });
 
-test("a version 3 save round-trips through the data module", () => {
+test("a version 4 save round-trips through the data module", () => {
   const ready = tickMiniGames(initialState(), 396_209).state;
   const hunting = tickMiniGames(tapEgg(openMiniGame(ready).state, 0), 1_000).state;
   const raw = serializeSave({ state: hunting, lastSeenAt: 10 });
@@ -254,10 +254,11 @@ test("a version 3 save round-trips through the data module", () => {
   expect(fallback.writes).toEqual([]);
 });
 
-test("a version 1 save in the data module loads as version 3 with the initial offer", () => {
+test("a version 1 save in the data module loads as version 4 with the initial offer", () => {
   const saved: Record<string, unknown> = { ...initialState(), moneyCents: 50 };
   delete saved.miniGames;
   delete saved.eggHunt;
+  delete saved.chores;
   const raw = JSON.stringify({ version: 1, lastSeenAt: 40, state: saved });
   const data = recordingStore();
   const fallback = recordingStore();
@@ -267,12 +268,14 @@ test("a version 1 save in the data module loads as version 3 with the initial of
   expect(loaded.fresh).toBe(false);
   expect(loaded.state.moneyCents).toBe(50);
   expect(loaded.state.miniGames).toEqual(initialState().miniGames);
+  expect(loaded.state.chores).toEqual(initialState().chores);
   expect(fallback.writes).toEqual([]);
   stores.store.save(serializeSave({ state: loaded.state, lastSeenAt: loaded.lastSeenAt }));
   const migrated = parseSave(data.storage.getItem(SAVE_KEY) ?? "");
   expect(migrated.kind).toBe("ok");
   if (migrated.kind !== "ok") return;
-  expect(migrated.save.version).toBe(3);
+  expect(migrated.save.version).toBe(4);
   expect(migrated.save.state.moneyCents).toBe(50);
   expect(migrated.save.state.miniGames).toEqual(initialState().miniGames);
+  expect(migrated.save.state.chores).toEqual(initialState().chores);
 });

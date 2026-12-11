@@ -12,7 +12,7 @@ test("a round trip keeps the homestead, the clock, and every upgrade level", () 
   if (parsed.kind !== "ok") {
     return;
   }
-  expect(parsed.save.version).toBe(3);
+  expect(parsed.save.version).toBe(4);
   expect(parsed.save.lastSeenAt).toBe(80);
   expect(parsed.save.state.moneyCents).toBe(state.moneyCents);
   expect(parsed.save.state.pantry).toEqual(state.pantry);
@@ -26,7 +26,7 @@ test("serialize writes the state it was given", () => {
     upgrades: { ...initialState().upgrades, bed: 2 },
   };
   const raw = serializeSave({ state, lastSeenAt: 5 });
-  expect(JSON.parse(raw)).toEqual({ version: 3, lastSeenAt: 5, state });
+  expect(JSON.parse(raw)).toEqual({ version: 4, lastSeenAt: 5, state });
 });
 
 test("a saved bed level survives a second parse and missing levels stay at the initial zero", () => {
@@ -98,28 +98,31 @@ test("a bad bed keeps the valid part", () => {
   ]);
 });
 
-test("a version 1 or 2 homestead with no clutch clock loads at the initial offer", () => {
-  for (const version of [1, 2]) {
+test("a version 1, 2, or 3 homestead with no clutch clock loads at the initial offer", () => {
+  for (const version of [1, 2, 3]) {
     const saved: Record<string, unknown> = { ...initialState(), moneyCents: 50 };
     delete saved.miniGames;
     delete saved.eggHunt;
+    delete saved.chores;
     const parsed = parseSave(document(saved, 40, version));
     expect(parsed.kind).toBe("ok");
     if (parsed.kind !== "ok") {
       return;
     }
-    expect(parsed.save.version).toBe(3);
+    expect(parsed.save.version).toBe(4);
     expect(parsed.save.state.moneyCents).toBe(50);
     expect(parsed.save.state.beds).toEqual(initialState().beds);
     expect(parsed.save.state.miniGames).toEqual(initialState().miniGames);
+    expect(parsed.save.state.chores).toEqual(initialState().chores);
     expect(JSON.parse(serializeSave(parsed.save)).state.eggHunt).toBeUndefined();
     const again = parseSave(serializeSave(parsed.save));
     expect(again.kind).toBe("ok");
     if (again.kind !== "ok") {
       return;
     }
-    expect(again.save.version).toBe(3);
+    expect(again.save.version).toBe(4);
     expect(again.save.state.miniGames).toEqual(initialState().miniGames);
+    expect(again.save.state.chores).toEqual(initialState().chores);
   }
 });
 
@@ -169,13 +172,13 @@ test("a hunt in progress survives a save round trip", () => {
 
 test("broken json is corrupt and a newer version is newer", () => {
   expect(parseSave("{not json").kind).toBe("corrupt");
-  expect(parseSave(document(initialState(), 1, 4)).kind).toBe("newer");
+  expect(parseSave(document(initialState(), 1, 5)).kind).toBe("newer");
   expect(parseSave(document(initialState(), 1, 0)).kind).toBe("corrupt");
   expect(parseSave(document(initialState(), 1, 1.5)).kind).toBe("corrupt");
-  const newer = parseSave('  { "version": 4 }');
+  const newer = parseSave('  { "version": 5 }');
   expect(newer.kind).toBe("newer");
   if (newer.kind === "newer") {
-    expect(newer.raw).toBe('  { "version": 4 }');
+    expect(newer.raw).toBe('  { "version": 5 }');
   }
 });
 
