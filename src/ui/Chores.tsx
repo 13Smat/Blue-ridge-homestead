@@ -225,21 +225,29 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
               <ScoopArt />
             </button>
           ) : null}
-          <div className="chore__yard" data-chore="yard" role="group" aria-label="Hen yard" style={HIT}>
-            {eggs.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="chore__egg"
-                data-chore-egg={id}
-                aria-label="Gather egg"
-                style={HIT}
-                onClick={(event) => gather(id, event.currentTarget)}
-              >
-                <EggArt />
-              </button>
-            ))}
-          </div>
+          {offer.phase === "offered" || eggs.length > 0 ? (
+            <div
+              className={eggs.length > 0 ? "chore__yard chore__yard--eggs" : "chore__yard"}
+              data-chore="yard"
+              role="group"
+              aria-label="Hen yard"
+              style={HIT}
+            >
+              {eggs.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="chore__egg"
+                  data-chore-egg={id}
+                  aria-label="Gather egg"
+                  style={HIT}
+                  onClick={(event) => gather(id, event.currentTarget)}
+                >
+                  <EggArt />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {banner === null ? null : (
@@ -399,7 +407,8 @@ function ScoopArt() {
 function EggArt() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true">
-      <ellipse cx="16" cy="18" rx="8" ry="10" fill="#f7f1df" stroke="#2a1c12" strokeWidth="2" />
+      <path d="M16 4c5.5 0 10 8 10 14a10 10 0 0 1-20 0c0-6 4.5-14 10-14z" fill="#fffdf8" stroke="#2a1c12" strokeWidth="2" />
+      <ellipse cx="13" cy="13" rx="2" ry="3" fill="#ffffff" />
     </svg>
   );
 }

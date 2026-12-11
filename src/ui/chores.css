@@ -58,8 +58,7 @@
   min-height: 48px;
 }
 
-.chore__tool,
-.chore__egg {
+.chore__tool {
   background: #f4ead4;
   border: 3px double #6b3a2a;
 }
@@ -117,11 +116,19 @@
   pointer-events: none;
 }
 
+.chore__yard--eggs {
+  background: #f4ead4;
+  border-style: double;
+}
+
 .chore__float {
   position: absolute;
   transform: translate(-50%, 0);
+  padding: 2px 8px;
   font-size: 18px;
   pointer-events: none;
+  background: #f4ead4;
+  border: 3px double #6b3a2a;
   animation: chore-pop 700ms ease-out forwards;
 }
 
