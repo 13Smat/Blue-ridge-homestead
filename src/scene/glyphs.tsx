@@ -1,28 +1,13 @@
 import type { SVGProps } from "react";
 import { ink } from "./ink.ts";
+import type { CropStage } from "./ink.ts";
 import type { CropKind } from "./model.ts";
-
-export type CropStage = "sprout" | "leaf" | "fruit" | "ripe";
 
 const stroke = {
   stroke: ink.ink,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
-
-export function cropStage(progressMs: number, growMs: number, ripe: boolean): CropStage {
-  if (ripe) {
-    return "ripe";
-  }
-  const grown = growMs > 0 ? progressMs / growMs : 0;
-  if (grown >= 0.67) {
-    return "fruit";
-  }
-  if (grown >= 0.34) {
-    return "leaf";
-  }
-  return "sprout";
-}
 
 function Sprout() {
   return (

@@ -19,8 +19,9 @@ import {
   TREES,
 } from "./geometry.ts";
 import type { Box } from "./geometry.ts";
-import { CropArt, cropStage, EggGlyph, HenGlyph, NestArt, ProduceArt } from "./glyphs.tsx";
-import { cropNames, ink } from "./ink.ts";
+import { CropArt, EggGlyph, HenGlyph, NestArt, ProduceArt } from "./glyphs.tsx";
+import { cropNames, cropStage, ink } from "./ink.ts";
+
 import { presentTrailMap } from "./model.ts";
 import type { CropKind, TrailMapSceneModel, TrailPantry } from "./model.ts";
 import "./trail-map.css";
@@ -489,9 +490,9 @@ function ShelfGoods({
     <g>
       {Array.from({ length: shelfCount(count) }, (_, index) =>
         kind === "eggs" ? (
-          <EggGlyph key={index} x={x + index * 15} y={y} width="16" height="16" />
+          <EggGlyph key={index} x={x + index * 22} y={y} width="24" height="24" />
         ) : (
-          <ProduceArt key={index} crop={kind} x={x + index * 15} y={y} width="16" height="16" />
+          <ProduceArt key={index} crop={kind} x={x + index * 22} y={y} width="24" height="24" />
         ),
       )}
     </g>
@@ -513,10 +514,10 @@ function StandArt({ pantry, eggs }: { readonly pantry: TrailPantry; readonly egg
       <rect x="4" y="4" width="168" height="48" fill={ink.paper} stroke={ink.ink} strokeWidth="2.5" />
       <rect x="22" y="96" width="132" height="6" fill={ink.board} stroke={ink.ink} strokeWidth="1.4" />
       <rect x="22" y="124" width="132" height="6" fill={ink.board} stroke={ink.ink} strokeWidth="1.4" />
-      <ShelfGoods kind="beans" count={pantry.beans} x={26} y={78} />
-      <ShelfGoods kind="eggs" count={eggs} x={92} y={78} />
-      <ShelfGoods kind="corn" count={pantry.corn} x={26} y={106} />
-      <ShelfGoods kind="squash" count={pantry.squash} x={92} y={106} />
+      <ShelfGoods kind="beans" count={pantry.beans} x={24} y={70} />
+      <ShelfGoods kind="eggs" count={eggs} x={96} y={70} />
+      <ShelfGoods kind="corn" count={pantry.corn} x={24} y={100} />
+      <ShelfGoods kind="squash" count={pantry.squash} x={96} y={100} />
       <rect x="10" y="132" width="156" height="50" fill={ink.board} stroke={ink.ink} strokeWidth="2.5" />
       <line className="trail-map__fold" x1="8" y1="182" x2="168" y2="182" />
     </svg>

@@ -27,3 +27,19 @@ export const cropNames = Object.freeze({
   corn: "Corn",
   squash: "Squash",
 });
+
+export type CropStage = "sprout" | "leaf" | "fruit" | "ripe";
+
+export function cropStage(progressMs: number, growMs: number, ripe: boolean): CropStage {
+  if (ripe) {
+    return "ripe";
+  }
+  const grown = growMs > 0 ? progressMs / growMs : 0;
+  if (grown >= 0.67) {
+    return "fruit";
+  }
+  if (grown >= 0.34) {
+    return "leaf";
+  }
+  return "sprout";
+}
