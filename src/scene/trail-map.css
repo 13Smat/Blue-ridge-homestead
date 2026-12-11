@@ -51,6 +51,10 @@
   display: block;
 }
 
+.trail-map__dressing {
+  pointer-events: none;
+}
+
 .trail-map__piece,
 .trail-map__hen,
 .trail-map__car,
