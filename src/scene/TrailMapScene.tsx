@@ -19,7 +19,7 @@ import {
   TREES,
 } from "./geometry.ts";
 import type { Box } from "./geometry.ts";
-import { CropArt, cropStage } from "./glyphs.tsx";
+import { CropArt, cropStage, HenGlyph, NestArt } from "./glyphs.tsx";
 import { cropNames, ink } from "./ink.ts";
 import { presentTrailMap } from "./model.ts";
 import type { CropKind, TrailMapSceneModel } from "./model.ts";
@@ -128,12 +128,12 @@ export function TrailMapScene({
                 className={hungry ? "trail-map__hen trail-map__hen--hungry" : "trail-map__hen"}
                 data-piece="hen"
                 style={{ left: slot.x, top: slot.y }}
-                width="44"
-                height="40"
-                viewBox="0 0 44 40"
+                width="68"
+                height="58"
+                viewBox="0 0 68 58"
                 aria-hidden="true"
               >
-                <HenArt />
+                <HenGlyph pose={hungry ? "hungry" : "idle"} />
               </svg>
             ))}
           </div>
@@ -387,28 +387,15 @@ function CoopArt() {
   return (
     <svg className="trail-map__art" width="210" height="166" viewBox="0 0 210 166" aria-hidden="true">
       <polygon className="trail-map__flap" points="24,154 186,154 176,165 34,165" />
-      <rect x="30" y="66" width="150" height="88" fill="#b5643a" stroke="#5a3424" strokeWidth="2.5" />
-      <path d="M 30 88 H 180 M 30 110 H 180 M 30 132 H 180" stroke="#9a4f2c" strokeWidth="2" />
-      <polygon points="14,72 105,12 196,72" fill="#6e4a2e" stroke="#3d2818" strokeWidth="2.5" />
-      <rect x="46" y="84" width="28" height="24" fill="#f2e3bd" stroke="#5a3424" strokeWidth="2" />
-      <rect x="90" y="98" width="34" height="56" fill="#3d2a1a" stroke="#2a1c10" strokeWidth="2" />
-      <rect x="140" y="84" width="26" height="24" fill="#f2e3bd" stroke="#5a3424" strokeWidth="2" />
-      <line className="trail-map__fold" x1="30" y1="154" x2="180" y2="154" />
+      <rect x="28" y="62" width="154" height="92" fill={ink.paper} stroke={ink.ink} strokeWidth="2.4" />
+      <path d="M28 86 H182 M28 108 H182" stroke={ink.board} strokeWidth="2" />
+      <polygon points="16,66 105,14 194,66" fill={ink.wood} stroke={ink.ink} strokeWidth="2.4" />
+      <rect x="90" y="96" width="30" height="58" rx="2" fill={ink.soil} stroke={ink.ink} strokeWidth="2" />
+      <circle cx="112" cy="126" r="2" fill={ink.gold} />
+      <NestArt x="40" y="114" width="44" height="30" />
+      <NestArt x="128" y="114" width="44" height="30" />
+      <line className="trail-map__fold" x1="28" y1="154" x2="182" y2="154" />
     </svg>
-  );
-}
-
-function HenArt() {
-  return (
-    <>
-      <path d="M 19 33 V 38 M 27 33 V 38" stroke="#c9772b" strokeWidth="2.5" />
-      <polygon points="34,12 43,8 40,24" fill="#efe6d2" stroke="#5c4a36" strokeWidth="1.5" />
-      <ellipse cx="24" cy="23" rx="15" ry="11" fill="#fbf6ea" stroke="#5c4a36" strokeWidth="1.5" />
-      <circle cx="11" cy="12" r="7" fill="#fbf6ea" stroke="#5c4a36" strokeWidth="1.5" />
-      <path d="M 8 5 Q 11 1 14 5" fill="#c23b2c" stroke="#c23b2c" strokeWidth="2.5" />
-      <polygon points="1,13 5,10 5,16" fill="#e0952c" />
-      <circle cx="9" cy="11" r="1.4" fill="#2b2118" />
-    </>
   );
 }
 

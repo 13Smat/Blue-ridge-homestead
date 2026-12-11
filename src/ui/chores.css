@@ -67,6 +67,10 @@
   animation: chore-bob 1.1s ease-in-out infinite;
 }
 
+.chore__egg {
+  display: grid;
+}
+
 .chore__tool svg,
 .chore__plant svg,
 .chore__egg svg {
@@ -75,15 +79,25 @@
   height: 48px;
 }
 
+.chore__egg svg {
+  grid-area: 1 / 1;
+}
+
 .chore__yard {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   min-width: 112px;
   min-height: 64px;
-  padding: 6px;
-  background: rgba(244, 234, 212, 0.72);
-  border: 3px dashed #6b3a2a;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.chore__yard > svg {
+  width: 72px;
+  height: 40px;
 }
 
 .chore__bubble,
@@ -114,11 +128,6 @@
   padding: 4px 12px;
   font-size: 18px;
   pointer-events: none;
-}
-
-.chore__yard--eggs {
-  background: #f4ead4;
-  border-style: double;
 }
 
 .chore__float {

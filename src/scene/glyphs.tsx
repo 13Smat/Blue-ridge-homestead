@@ -188,3 +188,107 @@ export function ProduceArt({ crop, ...rest }: { readonly crop: CropKind } & SVGP
     </svg>
   );
 }
+
+export function HenGlyph({ pose }: { readonly pose: "idle" | "hungry" }) {
+  if (pose === "hungry") {
+    return (
+      <g>
+        <path d="M50 30 C60 24 66 28 62 36 C56 34 52 32 50 30 Z" fill={ink.hen} {...stroke} strokeWidth="1.5" />
+        <ellipse cx="42" cy="36" rx="13" ry="8" fill={ink.hen} {...stroke} strokeWidth="1.6" />
+        <path d="M36 34 C42 31 48 33 48 37 C44 39 38 38 36 34 Z" fill={ink.paper} {...stroke} strokeWidth="1.2" />
+        <circle cx="24" cy="32" r="8" fill={ink.hen} {...stroke} strokeWidth="1.6" />
+        <path d="M20 26 Q24 20 28 26 Q24 23 20 26 Z" fill={ink.comb} {...stroke} strokeWidth="1" />
+        <polygon points="8,33 16,29 16,36" fill={ink.beak} stroke={ink.ink} strokeWidth="1" />
+        <circle cx="15" cy="35" r="1.5" fill={ink.comb} />
+        <circle cx="21" cy="31" r="1.2" fill={ink.ink} />
+        <path d="M36 44 V54 M44 44 V54" {...stroke} strokeWidth="1.7" />
+        <path d="M32 54 H40 M40 54 H48 M33 54 l-2 3 M37 54 v3 M43 54 v3 M47 54 l2 3" {...stroke} strokeWidth="1.3" />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <path d="M52 22 C64 14 68 22 62 32 C56 30 54 26 52 24 Z" fill={ink.hen} {...stroke} strokeWidth="1.5" />
+      <ellipse cx="40" cy="30" rx="16" ry="12" fill={ink.hen} {...stroke} strokeWidth="1.6" />
+      <path d="M32 26 C40 22 50 24 52 32 C46 36 34 36 32 26 Z" fill={ink.paper} {...stroke} strokeWidth="1.3" />
+      <circle cx="22" cy="18" r="9" fill={ink.hen} {...stroke} strokeWidth="1.6" />
+      <path d="M16 12 Q22 2 28 12 Q22 8 16 12 Z" fill={ink.comb} {...stroke} strokeWidth="1.1" />
+      <polygon points="4,18 14,14 14,22" fill={ink.beak} stroke={ink.ink} strokeWidth="1" />
+      <circle cx="14" cy="22" r="1.7" fill={ink.comb} />
+      <circle cx="18" cy="17" r="1.3" fill={ink.ink} />
+      <path d="M32 41 V54 M42 41 V54" {...stroke} strokeWidth="1.8" />
+      <path d="M28 54 H36 M38 54 H48 M29 54 l-2 3 M33 54 v3 M41 54 v3 M46 54 l2 3" {...stroke} strokeWidth="1.4" />
+    </g>
+  );
+}
+
+export function EggGlyph({
+  golden = false,
+  ...rest
+}: { readonly golden?: boolean } & SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" {...rest}>
+      <path d="M12 40 C18 43 30 43 36 40" fill="none" stroke={ink.straw} strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M24 6 C33 6 38 16 38 26 C38 36 32 42 24 42 C16 42 10 36 10 26 C10 16 15 6 24 6 Z"
+        fill={golden ? ink.gold : ink.egg}
+        {...stroke}
+        strokeWidth="1.7"
+      />
+      <path d="M18 16 C16 20 18 22 21 19" fill="none" stroke={ink.paper} strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ScoopGlyph(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" {...props}>
+      <path d="M5 21 C8 28 20 28 23 19 C25 12 16 9 12 15 C9 19 7 19 5 21 Z" fill={ink.board} {...stroke} strokeWidth="1.6" />
+      <path d="M19 14 L28 5" stroke={ink.wood} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M19 14 L28 5" {...stroke} strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+const kernels = [
+  [8, 20],
+  [16, 12],
+  [24, 22],
+  [32, 10],
+  [40, 18],
+  [48, 12],
+  [14, 26],
+  [36, 26],
+  [22, 8],
+  [44, 24],
+] as const;
+
+export function GrainGlyph(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 56 32" aria-hidden="true" {...props}>
+      {kernels.map(([x, y], index) => (
+        <ellipse
+          key={`${x}-${y}`}
+          cx={x}
+          cy={y}
+          rx="2.3"
+          ry="1.4"
+          fill={index % 2 === 0 ? ink.corn : ink.straw}
+          stroke={ink.ink}
+          strokeWidth="0.7"
+          transform={`rotate(${index * 17} ${x} ${y})`}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function NestArt(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 48 32" aria-hidden="true" {...props}>
+      <path d="M4 12 H44 L41 28 H7 Z" fill={ink.wood} {...stroke} strokeWidth="1.6" />
+      <path d="M8 18 C14 12 20 22 26 14 C32 22 38 12 42 18" fill="none" stroke={ink.straw} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M10 23 C16 17 22 25 30 17 C36 23 40 19 42 23" fill="none" stroke={ink.straw} strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
