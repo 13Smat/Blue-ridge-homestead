@@ -69,6 +69,19 @@ export const standRush = {
   minRewardCents: 100,
 } as const;
 
+export const chores = {
+  minGapMs: 90_000,
+  maxGapMs: 180_000,
+  expireMs: 45_000,
+  quietMs: 45_000,
+  rewardMs: 28_000,
+  minRewardCents: 100,
+  harvestMinPicks: 5,
+  harvestMaxPicks: 8,
+  eggCount: 4,
+  feedBeatMs: 700,
+} as const;
+
 export const beds = { max: 6 } as const;
 export const start = { hens: 2, bedCount: 1, crop: "beans" } as const satisfies {
   hens: number;

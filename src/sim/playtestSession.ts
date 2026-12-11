@@ -1,5 +1,7 @@
 import { advance } from "./advance.ts";
-import { beds, costCents, eggs, standRush, upgrades } from "./content.ts";
+import { incomeCentsPerMinute } from "./rates.ts";
+import { feedHens, gatherEgg, pickPlant, tickChores } from "./chores.ts";
+import { beds, chores, costCents, eggs, standRush, upgrades } from "./content.ts";
 import { openMiniGame, serveCustomer, tapEgg, tickMiniGames } from "./miniGames.ts";
 import { computeOffline } from "./offline.ts";
 import { currentRushCustomer, fullClearCents } from "./standRush.ts";
@@ -72,6 +74,8 @@ export type SessionResult = {
   readonly huntsOffered: number;
   readonly huntsTapped: number;
   readonly rushCents: number;
+  readonly choreCents: number;
+  readonly choresDone: number;
   readonly offers: readonly MiniGameId[];
   readonly windows: number;
   readonly affordableWindows: number;
@@ -123,6 +127,8 @@ export function runGreedy(seconds: number): SessionResult {
     huntsOffered: 0,
     huntsTapped: 0,
     rushCents: 0,
+    choreCents: 0,
+    choresDone: 0,
     offers: [],
     windows: 0,
     affordableWindows: 0,
@@ -144,6 +150,8 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
   let huntsOffered = 0;
   let huntsTapped = 0;
   let rushCents = 0;
+  let choreCents = 0;
+  let choresDone = 0;
   const offers: MiniGameId[] = [];
   let windows = 0;
   let affordableWindows = 0;
@@ -160,13 +168,28 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
     state = ticked.state;
     if (ticked.event?.kind === "ended" && ticked.event.game === "egg_hunt") huntEggs += ticked.event.reward;
     if (ticked.event?.kind === "ended" && ticked.event.game === "stand_rush") rushCents += ticked.event.reward;
+    const choreTick = tickChores(state, 1000);
+    state = choreTick.state;
+    if (hunts === "all") {
+      const played = playChore(state);
+      state = played.state;
+      choreCents += played.cents;
+      if (played.done) choresDone += 1;
+    }
     if (sec + 1 !== nextBuy) continue;
     windows += 1;
     if (order.some((id) => buy(state, id).ok)) affordableWindows += 1;
-    const bought = cheapest(state);
-    const purchase = taken(state, bought, sec + 1);
-    if (purchase !== undefined) purchases.push(purchase);
-    state = plantBest(purchase === undefined ? state : bought);
+    let bought = state;
+    let guard = 0;
+    while (guard < 8) {
+      const next = cheapest(bought);
+      const purchase = taken(bought, next, sec + 1);
+      if (purchase === undefined) break;
+      purchases.push(purchase);
+      bought = next;
+      guard += 1;
+    }
+    state = plantBest(bought);
     nextBuy += buyGaps[gapIndex % buyGaps.length] ?? 75;
     gapIndex += 1;
   }
@@ -178,6 +201,8 @@ export function runCasual(seconds: number, hunts: HuntPlay): SessionResult {
     huntsOffered,
     huntsTapped,
     rushCents,
+    choreCents,
+    choresDone,
     offers,
     windows,
     affordableWindows,
@@ -188,17 +213,23 @@ export function miniGameBalanceLines(seconds = 30 * 60): readonly string[] {
   const quiet = runCasual(seconds, "none");
   const every = runCasual(seconds, "all");
   const ratio = quiet.state.moneyCents === 0 ? 0 : every.state.moneyCents / quiet.state.moneyCents;
+  const quietIncome = incomeCentsPerMinute(quiet.state);
+  const incomeRatio = quietIncome === 0 ? 0 : incomeCentsPerMinute(every.state) / quietIncome;
   const eggHunts = every.offers.filter((game) => game === "egg_hunt").length;
   const standRushes = every.offers.filter((game) => game === "stand_rush").length;
   return [
     `quietMoneyCents\t${quiet.state.moneyCents}`,
     `eagerMoneyCents\t${every.state.moneyCents}`,
     `eagerToQuiet\t${ratio.toFixed(3)}`,
+    `incomeRatio\t${incomeRatio.toFixed(3)}`,
     `offers\t${every.offers.length}`,
     `eggHunts\t${eggHunts}`,
     `standRushes\t${standRushes}`,
     `rushCents\t${every.rushCents}`,
+    `choresDone\t${every.choresDone}`,
+    `choreCents\t${every.choreCents}`,
     `rewardMs\t${standRush.rewardMs}`,
+    `choreRewardMs\t${chores.rewardMs}`,
     `startingFullClearCents\t${fullClearCents(initialState())}`,
   ];
 }
@@ -356,4 +387,36 @@ function playActive(state: GameState): GameState {
     next = served;
   }
   return next;
+}
+
+function playChore(state: GameState): { state: GameState; cents: number; done: boolean } {
+  const offer = state.chores.offer;
+  const harvest = offer.phase === "harvesting" || (offer.phase === "offered" && offer.chore === "harvest");
+  const feed = offer.phase === "feeding" || (offer.phase === "offered" && offer.chore === "feed");
+  if (!harvest && !feed) {
+    return { state, cents: 0, done: false };
+  }
+  const before = state.moneyCents;
+  let next = state;
+  if (harvest) {
+    const live = next.chores.offer;
+    const count =
+      live.phase === "harvesting" || (live.phase === "offered" && live.chore === "harvest") ? live.plantCount : 0;
+    for (let plant = 0; plant < count; plant += 1) {
+      next = pickPlant(next, plant).state;
+    }
+  } else {
+    next = feedHens(next).state;
+    next = tickChores(next, chores.feedBeatMs).state;
+    const live = next.chores.offer;
+    const count = live.phase === "feeding" ? live.eggCount : 0;
+    for (let egg = 0; egg < count; egg += 1) {
+      next = gatherEgg(next, egg).state;
+    }
+  }
+  return {
+    state: next,
+    cents: next.moneyCents - before,
+    done: next.chores.offer.phase === "charging",
+  };
 }

@@ -1,4 +1,5 @@
-import { eggHunt, standRush } from "./content.ts";
+import { quietElapsed } from "./attention.ts";
+import { chores as choreRules, eggHunt, standRush } from "./content.ts";
 import { clutchReward, gapForSeed, readEggSpots, readIdList, readLegacyEggHunt, spotsForSeed } from "./eggHunt.ts";
 import { currentRushCustomer, customersForSeed, standRushReward, unlockedGoods } from "./standRush.ts";
 import type {
@@ -36,6 +37,12 @@ export function tickMiniGames(
     const elapsed = offer.elapsedMs + elapsedMs;
     if (elapsed < offer.gapMs) {
       return { state: withOffer(state, { ...offer, elapsedMs: elapsed }), event: null };
+    }
+    if (state.chores.offer.phase !== "charging") {
+      if (offer.elapsedMs === offer.gapMs) {
+        return { state, event: null };
+      }
+      return { state: withOffer(state, { ...offer, elapsedMs: offer.gapMs }), event: null };
     }
     const seed = offer.next === "egg_hunt" ? state.miniGames.eggSeed : state.miniGames.rushSeed;
     return {
@@ -151,7 +158,7 @@ function finishHunt(
   const reward = clutchReward(state) + golden * eggHunt.goldenBonusEggs;
   const id = offer.id + 1;
   return {
-    state: {
+    state: holdChores({
       ...state,
       eggs: state.eggs + reward,
       miniGames: {
@@ -159,7 +166,7 @@ function finishHunt(
         rushSeed: state.miniGames.rushSeed,
         offer: { phase: "charging", elapsedMs: 0, gapMs: gapForSeed(id), next: "stand_rush", id },
       },
-    },
+    }),
     event: { kind: "ended", id: offer.id, game: "egg_hunt", eggs: eggsCollected, golden, reward },
   };
 }
@@ -171,7 +178,7 @@ function finishRush(
   const reward = standRushReward(state, offer.served.length, offer.bestStreak);
   const id = offer.id + 1;
   return {
-    state: {
+    state: holdChores({
       ...state,
       moneyCents: state.moneyCents + reward,
       miniGames: {
@@ -179,7 +186,7 @@ function finishRush(
         rushSeed: state.miniGames.rushSeed + 1,
         offer: { phase: "charging", elapsedMs: 0, gapMs: gapForSeed(id), next: "egg_hunt", id },
       },
-    },
+    }),
     event: {
       kind: "ended",
       id: offer.id,
@@ -193,6 +200,18 @@ function finishRush(
 
 function withOffer(state: GameState, offer: MiniGameOffer): GameState {
   return { ...state, miniGames: { ...state.miniGames, offer } };
+}
+
+function holdChores(state: GameState): GameState {
+  const offer = state.chores.offer;
+  if (offer.phase !== "charging") {
+    return state;
+  }
+  const elapsedMs = quietElapsed(offer.elapsedMs, offer.gapMs, choreRules.quietMs);
+  if (elapsedMs === offer.elapsedMs) {
+    return state;
+  }
+  return { ...state, chores: { ...state.chores, offer: { ...offer, elapsedMs } } };
 }
 
 function fromLegacy(hunt: ReturnType<typeof readLegacyEggHunt>): MiniGames | undefined {

@@ -1,20 +1,21 @@
+import { persistedChores, readChores } from "./chores.ts";
 import { cropIds, start } from "./content.ts";
 import { readMiniGames } from "./miniGames.ts";
 import { initialState } from "./state.ts";
 import type { Bed, CropId, GameState, Pantry } from "./types.ts";
 
-export const SAVE_VERSION = 3 as const;
+export const SAVE_VERSION = 4 as const;
 
 export type PersistedGameState = GameState & Record<string, unknown>;
 
-export type SaveV3 = {
+export type SaveV4 = {
   version: typeof SAVE_VERSION;
   lastSeenAt: number;
   state: PersistedGameState;
 };
 
 export type ParsedSave =
-  | { kind: "ok"; save: SaveV3 }
+  | { kind: "ok"; save: SaveV4 }
   | { kind: "corrupt"; raw: string }
   | { kind: "newer"; raw: string };
 
@@ -24,7 +25,7 @@ export function serializeSave(input: { state: GameState; lastSeenAt: number }): 
   return JSON.stringify({
     version: SAVE_VERSION,
     lastSeenAt: input.lastSeenAt,
-    state: input.state,
+    state: { ...input.state, chores: persistedChores(input.state.chores) },
   });
 }
 
@@ -37,7 +38,7 @@ export function parseSave(raw: string): ParsedSave {
   if (typeof version === "number" && version > SAVE_VERSION) {
     return { kind: "newer", raw };
   }
-  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) {
     return { kind: "corrupt", raw };
   }
   if (!isFiniteNumber(payload.lastSeenAt) || !isPlainObject(payload.state)) {
@@ -93,6 +94,8 @@ function reconcile(saved: Record<string, unknown>): PersistedGameState {
       next.upgrades = upgradeLevels(saved.upgrades, base.upgrades);
     } else if (key === "miniGames") {
       next.miniGames = readMiniGames(saved.miniGames, saved.eggHunt);
+    } else if (key === "chores") {
+      next.chores = readChores(saved.chores);
     } else if (typeof fallback === "number") {
       const value = saved[key];
       next[key] = isFiniteNumber(value) ? value : fallback;

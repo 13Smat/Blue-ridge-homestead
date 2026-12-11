@@ -5,10 +5,12 @@ import {
   buy,
   costCents,
   cropIds,
+  incomeCentsPerMinute,
   initialState,
   pantry,
   setBedCrop,
 } from "./index.ts";
+import { runCasual } from "./playtestSession.ts";
 import type { GameState, UpgradeId } from "./index.ts";
 
 const candidates = [
@@ -93,4 +95,13 @@ test("a greedy buyer grabs a first upgrade within 75s and the sawmill between 25
   expect(firstSec, `first purchase at ${String(firstSec)}s (${trace})`).toBeLessThanOrEqual(75);
   expect(sawmillSec, `sawmill at ${String(sawmillSec)}s (${trace})`).toBeGreaterThanOrEqual(25 * 60);
   expect(sawmillSec, `sawmill at ${String(sawmillSec)}s (${trace})`).toBeLessThanOrEqual(35 * 60);
+});
+
+test("an eager player who clears every chore and mini game stays under twice a quiet player", () => {
+  const quiet = runCasual(30 * 60, "none");
+  const every = runCasual(30 * 60, "all");
+  expect(every.choresDone).toBeGreaterThan(0);
+  expect(quiet.choresDone).toBe(0);
+  expect(every.state.moneyCents).toBeLessThan(quiet.state.moneyCents * 2);
+  expect(incomeCentsPerMinute(every.state)).toBeLessThan(incomeCentsPerMinute(quiet.state) * 2);
 });

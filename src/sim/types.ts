@@ -58,6 +58,67 @@ export type MiniGames = {
   readonly rushSeed: number;
 };
 
+export type ChoreId = "harvest" | "feed";
+
+export type ChoreOffer =
+  | {
+      readonly phase: "charging";
+      readonly elapsedMs: number;
+      readonly gapMs: number;
+      readonly next: ChoreId;
+      readonly id: number;
+    }
+  | {
+      readonly phase: "offered";
+      readonly chore: "harvest";
+      readonly id: number;
+      readonly seed: number;
+      readonly elapsedMs: number;
+      readonly rewardCents: number;
+      readonly plantCount: number;
+    }
+  | {
+      readonly phase: "offered";
+      readonly chore: "feed";
+      readonly id: number;
+      readonly seed: number;
+      readonly elapsedMs: number;
+      readonly rewardCents: number;
+      readonly eggCount: number;
+    }
+  | {
+      readonly phase: "harvesting";
+      readonly id: number;
+      readonly seed: number;
+      readonly elapsedMs: number;
+      readonly rewardCents: number;
+      readonly plantCount: number;
+      readonly picked: readonly number[];
+      readonly paidCents: number;
+    }
+  | {
+      readonly phase: "feeding";
+      readonly id: number;
+      readonly seed: number;
+      readonly elapsedMs: number;
+      readonly rewardCents: number;
+      readonly eggCount: number;
+      readonly gathered: readonly number[];
+      readonly paidCents: number;
+    };
+
+export type Chores = {
+  readonly seed: number;
+  readonly offer: ChoreOffer;
+};
+
+export type ChoreEvent = {
+  readonly kind: "offered" | "started" | "completed" | "expired";
+  readonly id: number;
+  readonly chore: ChoreId;
+  readonly reward: number;
+};
+
 export type MiniGameEvent =
   | { readonly kind: "started"; readonly id: number; readonly game: MiniGameId }
   | {
@@ -89,6 +150,7 @@ export type GameState = {
   seasonClock: number;
   upgrades: Record<UpgradeId, number>;
   miniGames: MiniGames;
+  chores: Chores;
 };
 
 export type BuyReason = "unaffordable" | "maxed" | "locked";

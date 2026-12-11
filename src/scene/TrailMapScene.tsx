@@ -56,6 +56,8 @@ function boxStyle(box: Box): CSSProperties {
 export function TrailMapScene({
   model,
   rush = false,
+  ripe = false,
+  hungry = false,
   localHour,
   onBedSelect,
   hud,
@@ -63,6 +65,8 @@ export function TrailMapScene({
 }: {
   readonly model: TrailMapSceneModel;
   readonly rush?: boolean;
+  readonly ripe?: boolean;
+  readonly hungry?: boolean;
   readonly localHour?: number;
   readonly onBedSelect?: (index: number) => void;
   readonly hud?: ReactNode;
@@ -111,7 +115,7 @@ export function TrailMapScene({
             <button
               key={index}
               type="button"
-              className="trail-map__piece trail-map__bed"
+              className={ripe ? "trail-map__piece trail-map__bed trail-map__bed--ripe" : "trail-map__piece trail-map__bed"}
               data-piece="bed"
               data-crop={bed.crop}
               data-bed={index}
@@ -130,7 +134,7 @@ export function TrailMapScene({
             {HEN_SLOTS.slice(0, presentation.henCount).map((slot, index) => (
               <svg
                 key={index}
-                className="trail-map__hen"
+                className={hungry ? "trail-map__hen trail-map__hen--hungry" : "trail-map__hen"}
                 data-piece="hen"
                 style={{ left: slot.x, top: slot.y }}
                 width="44"
