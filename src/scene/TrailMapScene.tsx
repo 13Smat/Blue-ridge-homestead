@@ -19,6 +19,8 @@ import {
   TREES,
 } from "./geometry.ts";
 import type { Box } from "./geometry.ts";
+import { CropArt, cropStage } from "./glyphs.tsx";
+import { cropNames, ink } from "./ink.ts";
 import { presentTrailMap } from "./model.ts";
 import type { CropKind, TrailMapSceneModel } from "./model.ts";
 import "./trail-map.css";
@@ -28,17 +30,6 @@ const CROP_PAINT: Record<CropKind, string> = {
   corn: "#e2b437",
   squash: "#d9752b",
 };
-
-const CROP_MARKS = [
-  { x: 26, y: 24 },
-  { x: 50, y: 32 },
-  { x: 75, y: 24 },
-  { x: 100, y: 32 },
-  { x: 124, y: 24 },
-  { x: 38, y: 40 },
-  { x: 88, y: 40 },
-  { x: 112, y: 42 },
-] as const;
 
 const CONTOURS = [
   "M 452 742 C 462 690, 560 668, 642 680 C 712 690, 742 730, 716 772 C 690 808, 560 812, 500 796 C 462 786, 446 766, 452 742 Z",
@@ -123,8 +114,8 @@ export function TrailMapScene({
               style={boxStyle(BED_SLOTS[index])}
               onClick={() => onBedSelect?.(index)}
             >
-              <BedArt crop={bed.crop} />
-              <span className="trail-map__stamp trail-map__nameplate">{bed.crop}</span>
+              <BedArt crop={bed.crop} progressMs={bed.progressMs ?? 0} growMs={bed.growMs ?? 0} ripe={ripe} />
+              <span className="trail-map__stamp trail-map__nameplate">{cropNames[bed.crop]}</span>
             </button>
           ))}
           <Piece piece="coop" box={COOP} label="Coop">
@@ -370,18 +361,23 @@ function Legend() {
   );
 }
 
-function BedArt({ crop }: { readonly crop: CropKind }) {
+function BedArt({
+  crop,
+  progressMs,
+  growMs,
+  ripe,
+}: {
+  readonly crop: CropKind;
+  readonly progressMs: number;
+  readonly growMs: number;
+  readonly ripe: boolean;
+}) {
   return (
     <svg className="trail-map__art" width="150" height="74" viewBox="0 0 150 74" aria-hidden="true">
       <polygon className="trail-map__flap" points="6,62 144,62 136,73 14,73" />
-      <rect x="8" y="10" width="134" height="40" rx="4" fill="#6b4a2e" stroke="#8a5a32" strokeWidth="6" />
-      {CROP_MARKS.map((mark, index) => (
-        <g key={index} transform={`translate(${mark.x} ${mark.y})`}>
-          <path d="M 0 4 V -6" stroke="#3f5f2a" strokeWidth="2.5" />
-          <circle r="6" fill={CROP_PAINT[crop]} stroke="#3b2d20" strokeWidth="1.5" />
-        </g>
-      ))}
-      <rect x="4" y="46" width="142" height="16" rx="2" fill="#a8713f" stroke="#5a4630" strokeWidth="2" />
+      <rect x="8" y="10" width="134" height="40" rx="4" fill={ink.soil} stroke="#8a5a32" strokeWidth="6" />
+      <CropArt crop={crop} stage={cropStage(progressMs, growMs, ripe)} x="12" y="12" width="126" height="36" />
+      <rect x="4" y="46" width="142" height="16" rx="2" fill={ink.board} stroke="#5a4630" strokeWidth="2" />
       <line className="trail-map__fold" x1="4" y1="62" x2="146" y2="62" />
     </svg>
   );

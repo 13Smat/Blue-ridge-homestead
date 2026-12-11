@@ -123,6 +123,9 @@
 
 .chore__float {
   position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   transform: translate(-50%, 0);
   padding: 2px 8px;
   font-size: 18px;
@@ -130,6 +133,12 @@
   background: #f4ead4;
   border: 3px double #6b3a2a;
   animation: chore-pop 700ms ease-out forwards;
+}
+
+.chore__float svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 
 @keyframes chore-bob {
@@ -151,7 +160,7 @@
 
   100% {
     opacity: 0;
-    transform: translate(-50%, -28px);
+    transform: translate(calc(-50% - 64px), -48px);
   }
 }
 

@@ -15,12 +15,14 @@ test("formatMoney prints whole dollars or truncated cents", () => {
 
 test("the opening scene is one beans bed, two hens, and an empty stand", () => {
   expect(sceneModelFromState(initialState())).toEqual({
-    beds: [{ crop: "beans" }],
+    beds: [{ crop: "beans", progressMs: 0, growMs: 20_000 }],
     hasSawmill: false,
     henCount: 2,
     cash: 0,
     carsOnRoad: 1,
     carsAtStand: 0,
+    pantry: { beans: 0, corn: 0, squash: 0 },
+    eggs: 0,
   });
 });
 

@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { ProduceArt } from "../scene/glyphs.tsx";
+import type { CropKind } from "../scene/model.ts";
 import { chores, eggsReady, pickShareCents } from "../sim/index.ts";
 import type { ChoreOffer } from "../sim/index.ts";
 import { formatMoney } from "./present.ts";
@@ -11,6 +13,7 @@ type Float = {
   readonly cents: number;
   readonly left: number;
   readonly top: number;
+  readonly crop: CropKind | null;
 };
 
 type ChoresProps = {
@@ -21,7 +24,7 @@ type ChoresProps = {
 };
 
 const HIT = { minWidth: 48, minHeight: 48 } as const;
-const PLANT_COLORS = ["#4f7a32", "#e2b437", "#d9752b"] as const;
+const produceKinds = ["beans", "corn", "squash"] as const satisfies readonly CropKind[];
 
 export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
   const [floats, setFloats] = useState<readonly Float[]>([]);
@@ -46,7 +49,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     return pickShareCents(pool.reward, pool.count, index);
   }
 
-  function spawn(key: string, cents: number, node: HTMLElement) {
+  function spawn(key: string, cents: number, node: HTMLElement, crop: CropKind | null) {
     if (cents <= 0) {
       return;
     }
@@ -59,6 +62,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
       cents,
       left: nodeBox.left - hostBox.left + nodeBox.width / 2,
       top: nodeBox.top - hostBox.top,
+      crop,
     };
     setFloats((current) => [...current, next]);
   }
@@ -68,7 +72,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     if (cents < 0) {
       return;
     }
-    spawn(`${offerId}:plant:${id}`, cents, node);
+    spawn(`${offerId}:plant:${id}`, cents, node, produceKinds[id % 3] ?? "beans");
     onPick(id);
   }
 
@@ -77,7 +81,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     if (cents < 0) {
       return;
     }
-    spawn(`${offerId}:egg:${id}`, cents, node);
+    spawn(`${offerId}:egg:${id}`, cents, node, null);
     onGather(id);
   }
 
@@ -192,7 +196,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
               style={HIT}
               onClick={(event) => pick(id, event.currentTarget)}
             >
-              <PlantArt color={PLANT_COLORS[id % PLANT_COLORS.length] ?? PLANT_COLORS[0]} />
+              <ProduceArt crop={produceKinds[id % 3] ?? "beans"} />
             </button>
           ))}
         </div>
@@ -267,6 +271,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
           }}
         >
           {float.label}
+          {float.crop === null ? null : <ProduceArt crop={float.crop} />}
         </span>
       ))}
     </div>
@@ -382,15 +387,6 @@ function BasketArt() {
     <svg viewBox="0 0 32 32" aria-hidden="true">
       <path d="M7 13h18l-2 13H9z" fill="#d9752b" stroke="#2a1c12" strokeWidth="2" />
       <path d="M11 13c0-5 10-5 10 0" fill="none" stroke="#2a1c12" strokeWidth="2" />
-    </svg>
-  );
-}
-
-function PlantArt({ color }: { readonly color: string }) {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="14" r="8" fill={color} stroke="#2a1c12" strokeWidth="2" />
-      <path d="M16 22v7" stroke="#2a1c12" strokeWidth="2" />
     </svg>
   );
 }

@@ -1,5 +1,5 @@
 import type { TrailMapSceneModel } from "../scene/index.ts";
-import { buy, costCents, cropIds, pantry, setBedCrop, upgrades } from "../sim/index.ts";
+import { buy, costCents, cropIds, crops, pantry, setBedCrop, upgrades } from "../sim/index.ts";
 import type { BuyReason, GameState, UpgradeId } from "../sim/index.ts";
 
 export type ShopOffer = {
@@ -53,12 +53,18 @@ export function formatMoney(cents: number): string {
 
 export function sceneModelFromState(state: GameState): TrailMapSceneModel {
   return {
-    beds: state.beds.map((bed) => ({ crop: bed.crop })),
+    beds: state.beds.map((bed) => ({
+      crop: bed.crop,
+      progressMs: bed.progressMs,
+      growMs: crops[bed.crop].growMs,
+    })),
     hasSawmill: state.upgrades.sawmill >= 1,
     henCount: state.hens,
     cash: Math.floor(state.moneyCents / 100),
     carsOnRoad: 1 + Math.min(3, Math.floor(state.upgrades.traffic / 2)),
     carsAtStand: state.eggs + pantryCount(state) > 0 ? 1 : 0,
+    pantry: state.pantry,
+    eggs: state.eggs,
   };
 }
 
