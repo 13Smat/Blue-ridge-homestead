@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 import { simLayer } from "./index.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const oxlint = join(root, "node_modules", ".bin", "oxlint");
+const oxlint = join(root, "node_modules", ".bin", process.platform === "win32" ? "oxlint.cmd" : "oxlint");
 const config = join(root, ".oxlintrc.json");
 
 function lintOutput(error: unknown): { status: number; output: string } {
@@ -26,7 +26,10 @@ function lintSimFile(name: string, source: string): { status: number; output: st
   mkdirSync(join(dir, "src", "sim"), { recursive: true });
   writeFileSync(file, source);
   try {
-    const output = execFileSync(oxlint, ["-c", config, file], { encoding: "utf8" });
+    const output = execFileSync(oxlint, ["-c", config, file], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  });
     return { status: 0, output };
   } catch (error) {
     return lintOutput(error);
