@@ -125,8 +125,8 @@ Re-measure with `ffprobe -hide_banner -show_streams -show_format` on the mp4. Th
 <!-- preview-specs:start -->
 | File | Pixels | Codec | Duration | Streams | Audio | Size | Bit rate | Frame 0 SSIM |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `crazygames-preview-1920x1080.mp4` | 1920×1080 | h264 | 17.000 s | 1 | none | 1080424 bytes (1.08 MB) | 508 kb/s | 0.9849 |
-| `crazygames-preview-1080x1620.mp4` | 1080×1620 | h264 | 17.000 s | 1 | none | 629805 bytes (0.63 MB) | 296 kb/s | 0.9873 |
+| `crazygames-preview-1920x1080.mp4` | 1920×1080 | h264 | 17.000 s | 1 | none | 1194135 bytes (1.19 MB) | 562 kb/s | 0.9846 |
+| `crazygames-preview-1080x1620.mp4` | 1080×1620 | h264 | 17.000 s | 1 | none | 649142 bytes (0.65 MB) | 305 kb/s | 0.9873 |
 <!-- preview-specs:end -->
 
 ## Where the sizes come from
