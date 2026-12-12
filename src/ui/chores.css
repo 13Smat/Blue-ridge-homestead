@@ -222,6 +222,14 @@
   .chore__nests {
     top: 52px;
   }
+
+  .chore__banner {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: auto;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

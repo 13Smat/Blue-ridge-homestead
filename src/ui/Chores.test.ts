@@ -371,6 +371,7 @@ test("chore motion collapses to a fade and the portrait map keeps the overlay", 
   expect(choresCss).toMatch(/grid-template-columns:\s*repeat\(2,\s*48px\)/);
   expect(choresCss).toMatch(/top:\s*max\(52px,\s*36%\)/);
   expect(choresCss).toMatch(/\.chore__nests\s*\{[^}]*top:\s*52px/);
+  expect(choresCss).toMatch(/\.chore__banner\s*\{[^}]*bottom:\s*8px/);
   expect(choresCss).toMatch(/\.chore__nest\s*\{[^}]*width:\s*46px/);
   expect(choresCss).toMatch(/\.chore__egg-art\s*\{[^}]*width:\s*22px/);
   const reduced = sceneCss.slice(sceneCss.lastIndexOf("prefers-reduced-motion"));
