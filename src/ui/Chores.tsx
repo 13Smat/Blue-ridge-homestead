@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { EggGlyph, GrainGlyph, NestArt, ProduceArt, ScoopGlyph } from "../scene/glyphs.tsx";
+import type { CropKind } from "../scene/model.ts";
 import { chores, eggsReady, pickShareCents } from "../sim/index.ts";
 import type { ChoreOffer } from "../sim/index.ts";
 import { formatMoney } from "./present.ts";
@@ -11,6 +13,7 @@ type Float = {
   readonly cents: number;
   readonly left: number;
   readonly top: number;
+  readonly crop: CropKind | "eggs" | null;
 };
 
 type ChoresProps = {
@@ -21,7 +24,7 @@ type ChoresProps = {
 };
 
 const HIT = { minWidth: 48, minHeight: 48 } as const;
-const PLANT_COLORS = ["#4f7a32", "#e2b437", "#d9752b"] as const;
+const produceKinds = ["beans", "corn", "squash"] as const satisfies readonly CropKind[];
 
 export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
   const [floats, setFloats] = useState<readonly Float[]>([]);
@@ -46,7 +49,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     return pickShareCents(pool.reward, pool.count, index);
   }
 
-  function spawn(key: string, cents: number, node: HTMLElement) {
+  function spawn(key: string, cents: number, node: HTMLElement, crop: CropKind | "eggs" | null) {
     if (cents <= 0) {
       return;
     }
@@ -59,6 +62,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
       cents,
       left: nodeBox.left - hostBox.left + nodeBox.width / 2,
       top: nodeBox.top - hostBox.top,
+      crop,
     };
     setFloats((current) => [...current, next]);
   }
@@ -68,7 +72,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     if (cents < 0) {
       return;
     }
-    spawn(`${offerId}:plant:${id}`, cents, node);
+    spawn(`${offerId}:plant:${id}`, cents, node, produceKinds[id % 3] ?? "beans");
     onPick(id);
   }
 
@@ -77,7 +81,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
     if (cents < 0) {
       return;
     }
-    spawn(`${offerId}:egg:${id}`, cents, node);
+    spawn(`${offerId}:egg:${id}`, cents, node, "eggs");
     onGather(id);
   }
 
@@ -192,7 +196,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
               style={HIT}
               onClick={(event) => pick(id, event.currentTarget)}
             >
-              <PlantArt color={PLANT_COLORS[id % PLANT_COLORS.length] ?? PLANT_COLORS[0]} />
+              <ProduceArt crop={produceKinds[id % 3] ?? "beans"} />
             </button>
           ))}
         </div>
@@ -222,34 +226,46 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
               style={HIT}
               onClick={() => feed()}
             >
-              <ScoopArt />
+              <ScoopGlyph />
             </button>
           ) : null}
-          {offer.phase === "offered" || eggs.length > 0 ? (
-            <div
-              className={eggs.length > 0 ? "chore__yard chore__yard--eggs" : "chore__yard"}
-              data-chore="yard"
-              role="group"
-              aria-label="Hen yard"
-              style={HIT}
-            >
-              {eggs.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="chore__egg"
-                  data-chore-egg={id}
-                  aria-label="Gather egg"
-                  style={HIT}
-                  onClick={(event) => gather(id, event.currentTarget)}
-                >
-                  <EggArt />
-                </button>
-              ))}
+          {eggs.length === 0 ? (
+            <div className="chore__yard" data-chore="yard" role="group" aria-label="Hen yard" style={HIT}>
+              <GrainGlyph />
             </div>
           ) : null}
         </div>
       ) : null}
+      {eggs.length === 0 ? null : (
+        <div
+          className="chore__nests"
+          data-chore="nests"
+          role="group"
+          aria-label="Hen yard"
+          onPointerDown={onCoopDown}
+          onPointerMove={onCoopMove}
+          onPointerUp={onCoopUp}
+          onPointerCancel={() => {
+            dragging.current = false;
+            scooping.current = false;
+          }}
+        >
+          {eggs.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="chore__egg"
+              data-chore-egg={id}
+              aria-label="Gather egg"
+              style={HIT}
+              onClick={(event) => gather(id, event.currentTarget)}
+            >
+              <NestArt className="chore__nest" />
+              <EggGlyph className="chore__egg-art" />
+            </button>
+          ))}
+        </div>
+      )}
       {banner === null ? null : (
         <p className="chore__banner" role="status" data-chore="banner">
           {banner}
@@ -267,6 +283,7 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
           }}
         >
           {float.label}
+          {float.crop === null ? null : float.crop === "eggs" ? <EggGlyph /> : <ProduceArt crop={float.crop} />}
         </span>
       ))}
     </div>
@@ -386,29 +403,4 @@ function BasketArt() {
   );
 }
 
-function PlantArt({ color }: { readonly color: string }) {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="14" r="8" fill={color} stroke="#2a1c12" strokeWidth="2" />
-      <path d="M16 22v7" stroke="#2a1c12" strokeWidth="2" />
-    </svg>
-  );
-}
 
-function ScoopArt() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 20c6 6 14 6 18 2 2-8-6-14-12-8" fill="#e2b437" stroke="#2a1c12" strokeWidth="2" />
-      <path d="M18 14l8-8" stroke="#6b3a2a" strokeWidth="3" />
-    </svg>
-  );
-}
-
-function EggArt() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 4c5.5 0 10 8 10 14a10 10 0 0 1-20 0c0-6 4.5-14 10-14z" fill="#fffdf8" stroke="#2a1c12" strokeWidth="2" />
-      <ellipse cx="13" cy="13" rx="2" ry="3" fill="#ffffff" />
-    </svg>
-  );
-}

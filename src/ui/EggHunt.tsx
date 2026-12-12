@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { EggGlyph, NestArt } from "../scene/glyphs.tsx";
 import { eggHunt as eggHuntRules } from "../sim/index.ts";
 import type { EggSpot, MiniGameOffer } from "../sim/index.ts";
 import type { MiniGameNotice } from "./useHomestead.ts";
@@ -128,8 +129,9 @@ function spotStyle(spot: EggSpot): CSSProperties {
 
 function EggToken({ golden }: { readonly golden: boolean }) {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <ellipse cx="24" cy="26" rx="14" ry="18" fill={golden ? "#f0c84a" : "#f7f1df"} stroke="#6b3a2a" strokeWidth="2" />
-    </svg>
+    <>
+      <NestArt className="egg-hunt__nest" />
+      <EggGlyph className="egg-hunt__token" golden={golden} />
+    </>
   );
 }

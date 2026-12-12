@@ -19,8 +19,11 @@ import {
   TREES,
 } from "./geometry.ts";
 import type { Box } from "./geometry.ts";
+import { CropArt, EggGlyph, HenGlyph, NestArt, ProduceArt } from "./glyphs.tsx";
+import { cropNames, cropStage, ink } from "./ink.ts";
+
 import { presentTrailMap } from "./model.ts";
-import type { CropKind, TrailMapSceneModel } from "./model.ts";
+import type { CropKind, TrailMapSceneModel, TrailPantry } from "./model.ts";
 import "./trail-map.css";
 
 const CROP_PAINT: Record<CropKind, string> = {
@@ -28,17 +31,6 @@ const CROP_PAINT: Record<CropKind, string> = {
   corn: "#e2b437",
   squash: "#d9752b",
 };
-
-const CROP_MARKS = [
-  { x: 26, y: 24 },
-  { x: 50, y: 32 },
-  { x: 75, y: 24 },
-  { x: 100, y: 32 },
-  { x: 124, y: 24 },
-  { x: 38, y: 40 },
-  { x: 88, y: 40 },
-  { x: 112, y: 42 },
-] as const;
 
 const CONTOURS = [
   "M 452 742 C 462 690, 560 668, 642 680 C 712 690, 742 730, 716 772 C 690 808, 560 812, 500 796 C 462 786, 446 766, 452 742 Z",
@@ -123,8 +115,8 @@ export function TrailMapScene({
               style={boxStyle(BED_SLOTS[index])}
               onClick={() => onBedSelect?.(index)}
             >
-              <BedArt crop={bed.crop} />
-              <span className="trail-map__stamp trail-map__nameplate">{bed.crop}</span>
+              <BedArt crop={bed.crop} progressMs={bed.progressMs ?? 0} growMs={bed.growMs ?? 0} ripe={ripe} />
+              <span className="trail-map__stamp trail-map__nameplate">{cropNames[bed.crop]}</span>
             </button>
           ))}
           <Piece piece="coop" box={COOP} label="Coop">
@@ -137,12 +129,12 @@ export function TrailMapScene({
                 className={hungry ? "trail-map__hen trail-map__hen--hungry" : "trail-map__hen"}
                 data-piece="hen"
                 style={{ left: slot.x, top: slot.y }}
-                width="44"
-                height="40"
-                viewBox="0 0 44 40"
+                width="68"
+                height="58"
+                viewBox="0 0 68 58"
                 aria-hidden="true"
               >
-                <HenArt />
+                <HenGlyph pose={hungry ? "hungry" : "idle"} />
               </svg>
             ))}
           </div>
@@ -152,7 +144,7 @@ export function TrailMapScene({
             </Piece>
           )}
           <Piece piece="stand" box={STAND} label="Stand">
-            <StandArt />
+            <StandArt pantry={presentation.pantry} eggs={presentation.eggs} />
           </Piece>
           {PARKED_CAR_SLOTS.slice(0, presentation.carsAtStand).map((slot, index) => (
             <div
@@ -300,6 +292,7 @@ function MapBoard() {
       <path className="trail-map__road-edge" d={ROAD_D} />
       <path className="trail-map__road-bed" data-piece="road" d={ROAD_D} />
       <path className="trail-map__road-line" d={ROAD_D} />
+      <MapDressing />
 
       <g filter="url(#trail-map-prop-shadow)">
         <g transform="translate(58 450) rotate(-6)">
@@ -340,6 +333,46 @@ function MapBoard() {
   );
 }
 
+function MapDressing() {
+  return (
+    <g className="trail-map__dressing" pointerEvents="none">
+      <path
+        d="M120 160 C 300 96, 540 90, 780 128 C 1000 162, 1220 104, 1460 136 L 1460 70 L 120 70 Z"
+        fill={ink.ridgeFar}
+        opacity="0.72"
+      />
+      <path
+        d="M120 142 C 360 108, 580 136, 820 104 C 1060 76, 1260 124, 1460 108 L 1460 70 L 120 70 Z"
+        fill={ink.ridge}
+        opacity="0.34"
+      />
+      <g fill="none" stroke={ink.ink} strokeWidth="2.2" strokeLinecap="round">
+        <path d="M150 206 C 260 202, 380 210, 500 204 C 560 201, 600 208, 620 206" />
+        <path d="M150 220 C 270 224, 390 214, 510 220 C 560 223, 600 216, 620 220" />
+        <path d="M166 200 V228 M258 200 V228 M350 200 V228 M442 200 V228 M534 200 V228 M612 200 V228" />
+      </g>
+      <g transform="translate(1152 404)">
+        <rect x="10" y="18" width="4" height="30" fill={ink.wood} stroke={ink.ink} strokeWidth="1.4" />
+        <rect x="0" y="0" width="28" height="18" rx="2" fill={ink.paper} stroke={ink.ink} strokeWidth="1.6" />
+        <path d="M1 2 L14 11 L27 2" fill="none" stroke={ink.ink} strokeWidth="1.2" />
+        <rect x="24" y="6" width="7" height="5" fill={ink.awning} stroke={ink.ink} strokeWidth="1" />
+      </g>
+      <g transform="translate(420 700)">
+        <path
+          d="M24 52 C20 34 8 32 4 18 C14 24 18 14 22 4 C26 16 34 18 42 10 C34 28 32 36 28 52 Z"
+          fill={ink.leafDark}
+          stroke={ink.ink}
+          strokeWidth="1.3"
+        />
+        <circle cx="8" cy="16" r="5" fill={ink.flower} stroke={ink.ink} strokeWidth="1" />
+        <circle cx="22" cy="6" r="5" fill={ink.flower} stroke={ink.ink} strokeWidth="1" />
+        <circle cx="38" cy="16" r="4.5" fill={ink.flower} stroke={ink.ink} strokeWidth="1" />
+        <circle cx="18" cy="20" r="4" fill={ink.flower} stroke={ink.ink} strokeWidth="1" />
+      </g>
+    </g>
+  );
+}
+
 function Legend() {
   return (
     <div className="trail-map__stamp trail-map__legend" style={boxStyle(LEGEND)}>
@@ -370,18 +403,23 @@ function Legend() {
   );
 }
 
-function BedArt({ crop }: { readonly crop: CropKind }) {
+function BedArt({
+  crop,
+  progressMs,
+  growMs,
+  ripe,
+}: {
+  readonly crop: CropKind;
+  readonly progressMs: number;
+  readonly growMs: number;
+  readonly ripe: boolean;
+}) {
   return (
     <svg className="trail-map__art" width="150" height="74" viewBox="0 0 150 74" aria-hidden="true">
       <polygon className="trail-map__flap" points="6,62 144,62 136,73 14,73" />
-      <rect x="8" y="10" width="134" height="40" rx="4" fill="#6b4a2e" stroke="#8a5a32" strokeWidth="6" />
-      {CROP_MARKS.map((mark, index) => (
-        <g key={index} transform={`translate(${mark.x} ${mark.y})`}>
-          <path d="M 0 4 V -6" stroke="#3f5f2a" strokeWidth="2.5" />
-          <circle r="6" fill={CROP_PAINT[crop]} stroke="#3b2d20" strokeWidth="1.5" />
-        </g>
-      ))}
-      <rect x="4" y="46" width="142" height="16" rx="2" fill="#a8713f" stroke="#5a4630" strokeWidth="2" />
+      <rect x="8" y="10" width="134" height="40" rx="4" fill={ink.soil} stroke="#8a5a32" strokeWidth="6" />
+      <CropArt crop={crop} stage={cropStage(progressMs, growMs, ripe)} x="12" y="12" width="126" height="36" />
+      <rect x="4" y="46" width="142" height="16" rx="2" fill={ink.board} stroke="#5a4630" strokeWidth="2" />
       <line className="trail-map__fold" x1="4" y1="62" x2="146" y2="62" />
     </svg>
   );
@@ -391,28 +429,15 @@ function CoopArt() {
   return (
     <svg className="trail-map__art" width="210" height="166" viewBox="0 0 210 166" aria-hidden="true">
       <polygon className="trail-map__flap" points="24,154 186,154 176,165 34,165" />
-      <rect x="30" y="66" width="150" height="88" fill="#b5643a" stroke="#5a3424" strokeWidth="2.5" />
-      <path d="M 30 88 H 180 M 30 110 H 180 M 30 132 H 180" stroke="#9a4f2c" strokeWidth="2" />
-      <polygon points="14,72 105,12 196,72" fill="#6e4a2e" stroke="#3d2818" strokeWidth="2.5" />
-      <rect x="46" y="84" width="28" height="24" fill="#f2e3bd" stroke="#5a3424" strokeWidth="2" />
-      <rect x="90" y="98" width="34" height="56" fill="#3d2a1a" stroke="#2a1c10" strokeWidth="2" />
-      <rect x="140" y="84" width="26" height="24" fill="#f2e3bd" stroke="#5a3424" strokeWidth="2" />
-      <line className="trail-map__fold" x1="30" y1="154" x2="180" y2="154" />
+      <rect x="28" y="62" width="154" height="92" fill={ink.paper} stroke={ink.ink} strokeWidth="2.4" />
+      <path d="M28 86 H182 M28 108 H182" stroke={ink.board} strokeWidth="2" />
+      <polygon points="16,66 105,14 194,66" fill={ink.wood} stroke={ink.ink} strokeWidth="2.4" />
+      <rect x="90" y="96" width="30" height="58" rx="2" fill={ink.soil} stroke={ink.ink} strokeWidth="2" />
+      <circle cx="112" cy="126" r="2" fill={ink.gold} />
+      <NestArt x="40" y="114" width="44" height="30" />
+      <NestArt x="128" y="114" width="44" height="30" />
+      <line className="trail-map__fold" x1="28" y1="154" x2="182" y2="154" />
     </svg>
-  );
-}
-
-function HenArt() {
-  return (
-    <>
-      <path d="M 19 33 V 38 M 27 33 V 38" stroke="#c9772b" strokeWidth="2.5" />
-      <polygon points="34,12 43,8 40,24" fill="#efe6d2" stroke="#5c4a36" strokeWidth="1.5" />
-      <ellipse cx="24" cy="23" rx="15" ry="11" fill="#fbf6ea" stroke="#5c4a36" strokeWidth="1.5" />
-      <circle cx="11" cy="12" r="7" fill="#fbf6ea" stroke="#5c4a36" strokeWidth="1.5" />
-      <path d="M 8 5 Q 11 1 14 5" fill="#c23b2c" stroke="#c23b2c" strokeWidth="2.5" />
-      <polygon points="1,13 5,10 5,16" fill="#e0952c" />
-      <circle cx="9" cy="11" r="1.4" fill="#2b2118" />
-    </>
   );
 }
 
@@ -440,31 +465,60 @@ function SawmillArt() {
   );
 }
 
-function StandArt() {
+function shelfCount(count: number): number {
+  if (!Number.isFinite(count) || count <= 0) {
+    return 0;
+  }
+  if (count >= 4) {
+    return 3;
+  }
+  return Math.trunc(count);
+}
+
+function ShelfGoods({
+  kind,
+  count,
+  x,
+  y,
+}: {
+  readonly kind: CropKind | "eggs";
+  readonly count: number;
+  readonly x: number;
+  readonly y: number;
+}) {
+  return (
+    <g>
+      {Array.from({ length: shelfCount(count) }, (_, index) =>
+        kind === "eggs" ? (
+          <EggGlyph key={index} x={x + index * 22} y={y} width="24" height="24" />
+        ) : (
+          <ProduceArt key={index} crop={kind} x={x + index * 22} y={y} width="24" height="24" />
+        ),
+      )}
+    </g>
+  );
+}
+
+function StandArt({ pantry, eggs }: { readonly pantry: TrailPantry; readonly eggs: number }) {
   return (
     <svg className="trail-map__art" width="176" height="194" viewBox="0 0 176 194" aria-hidden="true">
       <polygon className="trail-map__flap" points="8,182 168,182 158,193 18,193" />
-      <rect x="16" y="52" width="10" height="130" fill="#7a5532" stroke="#4e3a24" strokeWidth="2" />
-      <rect x="150" y="52" width="10" height="130" fill="#7a5532" stroke="#4e3a24" strokeWidth="2" />
+      <rect x="16" y="52" width="10" height="130" fill={ink.wood} stroke={ink.ink} strokeWidth="2" />
+      <rect x="150" y="52" width="10" height="130" fill={ink.wood} stroke={ink.ink} strokeWidth="2" />
       <path
         d="M 4 50 H 172 V 66 Q 158 78 144 66 Q 130 78 116 66 Q 102 78 88 66 Q 74 78 60 66 Q 46 78 32 66 Q 18 78 4 66 Z"
-        fill="#c0503a"
-        stroke="#5a2e22"
+        fill={ink.awning}
+        stroke={ink.ink}
         strokeWidth="2.5"
       />
-      <rect x="4" y="4" width="168" height="48" fill="#ecdcb5" stroke="#5a2e22" strokeWidth="2.5" />
-      <rect x="10" y="132" width="156" height="50" fill="#a8713f" stroke="#5a4630" strokeWidth="2.5" />
-      <g stroke="#3b2d20" strokeWidth="1.5">
-        <rect x="22" y="112" width="40" height="22" fill="#8a6238" />
-        <rect x="68" y="112" width="40" height="22" fill="#8a6238" />
-        <rect x="114" y="112" width="40" height="22" fill="#8a6238" />
-        <circle cx="32" cy="110" r="7" fill={CROP_PAINT.beans} />
-        <circle cx="50" cy="110" r="7" fill={CROP_PAINT.beans} />
-        <circle cx="79" cy="110" r="7" fill={CROP_PAINT.corn} />
-        <circle cx="97" cy="110" r="7" fill={CROP_PAINT.corn} />
-        <circle cx="125" cy="110" r="7" fill={CROP_PAINT.squash} />
-        <circle cx="143" cy="110" r="7" fill={CROP_PAINT.squash} />
-      </g>
+      <rect x="4" y="4" width="168" height="48" fill={ink.paper} stroke={ink.ink} strokeWidth="2.5" />
+      <rect x="22" y="96" width="132" height="6" fill={ink.board} stroke={ink.ink} strokeWidth="1.4" />
+      <rect x="22" y="124" width="132" height="6" fill={ink.board} stroke={ink.ink} strokeWidth="1.4" />
+      <ShelfGoods kind="beans" count={pantry.beans} x={24} y={70} />
+      <ShelfGoods kind="eggs" count={eggs} x={96} y={70} />
+      <ShelfGoods kind="corn" count={pantry.corn} x={24} y={100} />
+      <ShelfGoods kind="squash" count={pantry.squash} x={96} y={100} />
+      <rect x="10" y="132" width="156" height="50" fill={ink.board} stroke={ink.ink} strokeWidth="2.5" />
       <line className="trail-map__fold" x1="8" y1="182" x2="168" y2="182" />
     </svg>
   );

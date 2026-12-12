@@ -1,11 +1,14 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const chromeBin = "/usr/local/bin/google-chrome";
+const linuxChrome = "/usr/local/bin/google-chrome";
+const windowsChrome = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const chromeBin = process.env.CHROME_BIN ?? (existsSync(linuxChrome) ? linuxChrome : windowsChrome);
 const readmePath = join(repo, "docs/store/README.md");
 const port = 4179;
 const debugPort = 9444;
@@ -379,8 +382,8 @@ export default defineConfig({
 `,
   );
   const child = spawn(
-    join(repo, "node_modules/.bin/vite"),
-    ["--config", configPath, "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+    process.execPath,
+    [join(repo, "node_modules/vite/bin/vite.js"), "--config", configPath, "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
     { cwd: repo, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, BROWSER: "none" } },
   );
   let logText = "";

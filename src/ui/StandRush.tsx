@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { EggGlyph, ProduceArt } from "../scene/glyphs.tsx";
+import { ink } from "../scene/ink.ts";
 import { currentRushCustomer, standRush as standRushRules } from "../sim/index.ts";
 import type { MiniGameOffer, StandGood } from "../sim/index.ts";
 import { formatMoney } from "./present.ts";
@@ -148,20 +150,23 @@ function crateStyle(index: number, count: number): CSSProperties {
 function CarMark() {
   return (
     <svg className="stand-rush__car" viewBox="0 0 48 24" aria-hidden="true">
-      <path d="M8 16h26l5-7H16l-4 7z" fill="#f7f1df" stroke="#6b3a2a" strokeWidth="2" />
-      <circle cx="16" cy="18" r="3" fill="#2a1c12" />
-      <circle cx="32" cy="18" r="3" fill="#2a1c12" />
+      <path d="M8 16h26l5-7H16l-4 7z" fill={ink.paper} stroke={ink.ink} strokeWidth="2" />
+      <circle cx="16" cy="18" r="3" fill={ink.ink} />
+      <circle cx="32" cy="18" r="3" fill={ink.ink} />
     </svg>
   );
 }
 
 function CrateToken({ good }: { readonly good: StandGood }) {
-  const paint = good === "eggs" ? "#f7f1df" : good === "corn" ? "#e2b437" : good === "squash" ? "#d9752b" : "#6f8b46";
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="8" y="16" width="32" height="22" fill="#c4a574" stroke="#6b3a2a" strokeWidth="2" />
-      <path d="M8 24h32M18 16v22M30 16v22" stroke="#6b3a2a" strokeWidth="2" />
-      <circle cx="24" cy="12" r="5" fill={paint} stroke="#6b3a2a" strokeWidth="2" />
+      <rect x="6" y="18" width="36" height="22" fill={ink.board} stroke={ink.ink} strokeWidth="2" />
+      <path d="M6 26h36M16 18v22M30 18v22" stroke={ink.ink} strokeWidth="2" />
+      {good === "eggs" ? (
+        <EggGlyph x="15" y="1" width="18" height="18" />
+      ) : (
+        <ProduceArt crop={good} x="15" y="1" width="18" height="18" />
+      )}
     </svg>
   );
 }

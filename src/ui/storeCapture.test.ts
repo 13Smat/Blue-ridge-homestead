@@ -27,7 +27,10 @@ test("the capture reel shows garden, the stand, an upgrade, then Stand Rush", ()
   const gardenScene = sceneModelFromState(garden.state);
   expect(garden.beatId).toBe("garden");
   expect(garden.shop).toBe(false);
-  expect(gardenScene.beds).toEqual([{ crop: "beans" }, { crop: "beans" }]);
+  expect(gardenScene.beds).toEqual([
+    { crop: "beans", progressMs: 10_000, growMs: 20_000 },
+    { crop: "beans", progressMs: 14_000, growMs: 20_000 },
+  ]);
   expect(garden.state.beds.every((bed) => bed.progressMs > crops.beans.growMs * 0.4)).toBe(true);
   expect(garden.state.beds.every((bed) => bed.progressMs < crops.beans.growMs * 0.75)).toBe(true);
   expect(gardenScene.henCount).toBe(2);

@@ -51,6 +51,10 @@
   display: block;
 }
 
+.trail-map__dressing {
+  pointer-events: none;
+}
+
 .trail-map__piece,
 .trail-map__hen,
 .trail-map__car,
@@ -335,9 +339,14 @@
   }
 }
 
+.trail-map__hen:nth-child(odd) {
+  transform-origin: 36px 54px;
+  animation: hen-peck 1.6s ease-in-out infinite;
+}
+
 .trail-map__hen--hungry {
   animation: hen-peck 0.55s ease-in-out infinite;
-  transform-origin: 22px 36px;
+  transform-origin: 36px 54px;
 }
 
 @keyframes hen-peck {
@@ -357,6 +366,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .trail-map__bed--ripe,
+  .trail-map__hen:nth-child(odd),
   .trail-map__hen--hungry {
     animation: none;
   }
