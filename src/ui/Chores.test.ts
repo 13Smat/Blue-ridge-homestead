@@ -211,12 +211,17 @@ test("hungry hens can be fed by tap and the eggs wait out the scratch", async ()
     expect(view.host.querySelector("[data-chore='banner']")?.textContent).toBe("Gather the eggs");
     const eggs = [...view.host.querySelectorAll<HTMLButtonElement>("[data-chore-egg]")];
     expect(eggs).toHaveLength(4);
+    const nests = view.host.querySelector(".chore__nests");
+    expect(nests).not.toBeNull();
+    expect(view.host.querySelector(".chore__coop")?.querySelector("[data-chore-egg]")).toBeNull();
+    expect(view.host.querySelector("[data-chore='yard']")).toBeNull();
     for (const egg of eggs) {
       expect(egg.style.minWidth).toBe("48px");
       expect(egg.style.minHeight).toBe("48px");
+      expect(nests?.contains(egg)).toBe(true);
+      expect(egg.querySelector(".chore__nest")).not.toBeNull();
+      expect(egg.querySelector(".chore__egg-art")).not.toBeNull();
     }
-    const yard = view.host.querySelector<HTMLElement>("[data-chore='yard']");
-    expect(yard?.style.minWidth).toBe("48px");
     let next = view.host.querySelector<HTMLButtonElement>("[data-chore-egg]");
     while (next !== null) {
       const egg = next;
@@ -363,6 +368,11 @@ test("chore motion collapses to a fade and the portrait map keeps the overlay", 
   expect(sceneCss).toContain("trail-map__bed--ripe");
   expect(sceneCss).toContain("trail-map__hen--hungry");
   expect(sceneCss).toContain(".trail-map__frame .chore");
+  expect(choresCss).toMatch(/grid-template-columns:\s*repeat\(2,\s*48px\)/);
+  expect(choresCss).toMatch(/top:\s*max\(52px,\s*36%\)/);
+  expect(choresCss).toMatch(/\.chore__nests\s*\{[^}]*top:\s*52px/);
+  expect(choresCss).toMatch(/\.chore__nest\s*\{[^}]*width:\s*46px/);
+  expect(choresCss).toMatch(/\.chore__egg-art\s*\{[^}]*width:\s*22px/);
   const reduced = sceneCss.slice(sceneCss.lastIndexOf("prefers-reduced-motion"));
   expect(reduced).toContain("animation: none");
 });

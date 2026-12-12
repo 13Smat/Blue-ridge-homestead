@@ -70,18 +70,47 @@
 
 .chore__egg {
   display: grid;
+  width: 48px;
+  height: 48px;
 }
 
 .chore__tool svg,
-.chore__plant svg,
-.chore__egg svg {
+.chore__plant svg {
   display: block;
   width: 48px;
   height: 48px;
 }
 
 .chore__egg svg {
+  display: block;
   grid-area: 1 / 1;
+}
+
+.chore__nest {
+  width: 46px;
+  height: 30px;
+  align-self: end;
+  justify-self: center;
+}
+
+.chore__egg-art {
+  width: 22px;
+  height: 22px;
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 8px;
+}
+
+.chore__nests {
+  position: absolute;
+  left: 49.7%;
+  top: max(52px, 36%);
+  display: grid;
+  grid-template-columns: repeat(2, 48px);
+  gap: 6px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  touch-action: none;
 }
 
 .chore__yard {
@@ -186,6 +215,12 @@
 
   100% {
     opacity: 0;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 720px) {
+  .chore__nests {
+    top: 52px;
   }
 }
 

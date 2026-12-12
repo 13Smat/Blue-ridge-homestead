@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 /// <reference lib="dom" />
+import { readFileSync } from "node:fs";
 import { StrictMode, act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
@@ -102,6 +103,12 @@ test("a clutch can be opened, tapped, and collected", async () => {
   const egg = requireButton(host, "[data-egg-hunt=egg][data-spot='0']");
   expect(egg.style.minWidth).toBe("48px");
   expect(egg.style.minHeight).toBe("48px");
+  expect(egg.querySelector(".egg-hunt__nest")).not.toBeNull();
+  expect(egg.querySelector(".egg-hunt__token")).not.toBeNull();
+  const huntCss = readFileSync("src/ui/eggHunt.css", "utf8");
+  expect(huntCss).toMatch(/\.egg-hunt__nest\s*\{[^}]*width:\s*46px/);
+  expect(huntCss).toMatch(/\.egg-hunt__token\s*\{[^}]*width:\s*22px/);
+  expect(huntCss).not.toContain("7cqw");
   await act(async () => {
     egg.click();
   });

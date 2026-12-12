@@ -229,25 +229,43 @@ export function Chores({ offer, onPick, onFeed, onGather }: ChoresProps) {
               <ScoopGlyph />
             </button>
           ) : null}
-          <div className="chore__yard" data-chore="yard" role="group" aria-label="Hen yard" style={HIT}>
-            {offer.phase === "offered" || eggs.length === 0 ? <GrainGlyph /> : null}
-            {eggs.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="chore__egg"
-                data-chore-egg={id}
-                aria-label="Gather egg"
-                style={HIT}
-                onClick={(event) => gather(id, event.currentTarget)}
-              >
-                <NestArt />
-                <EggGlyph />
-              </button>
-            ))}
-          </div>
+          {eggs.length === 0 ? (
+            <div className="chore__yard" data-chore="yard" role="group" aria-label="Hen yard" style={HIT}>
+              <GrainGlyph />
+            </div>
+          ) : null}
         </div>
       ) : null}
+      {eggs.length === 0 ? null : (
+        <div
+          className="chore__nests"
+          data-chore="nests"
+          role="group"
+          aria-label="Hen yard"
+          onPointerDown={onCoopDown}
+          onPointerMove={onCoopMove}
+          onPointerUp={onCoopUp}
+          onPointerCancel={() => {
+            dragging.current = false;
+            scooping.current = false;
+          }}
+        >
+          {eggs.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="chore__egg"
+              data-chore-egg={id}
+              aria-label="Gather egg"
+              style={HIT}
+              onClick={(event) => gather(id, event.currentTarget)}
+            >
+              <NestArt className="chore__nest" />
+              <EggGlyph className="chore__egg-art" />
+            </button>
+          ))}
+        </div>
+      )}
       {banner === null ? null : (
         <p className="chore__banner" role="status" data-chore="banner">
           {banner}
